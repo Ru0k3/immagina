@@ -1,0 +1,38 @@
+#!/usr/bin/env node
+
+import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
+import { createProgram } from "./commands/createProgram.js";
+import { createDeps } from "./deps/createDeps.js";
+
+const readVersion = () => {
+  const packageJsonPath = new URL("../package.json", import.meta.url);
+  const content = readFileSync(packageJsonPath, "utf8");
+  const packageJson = JSON.parse(content);
+  return packageJson.version || "0.0.0";
+};
+
+export const run = async ({
+  argv = process.argv,
+  cwd = process.cwd(),
+  env = process.env,
+  fetchImpl = globalThis.fetch,
+  exit = (code) => process.exit(code),
+  logError = (message) => console.error(message),
+} = {}) => {
+  try {
+    const version = readVersion();
+    const deps = createDeps({ cwd, env, fetchImpl });
+    const program = createProgram({ version, deps });
+    await program.parseAsync(argv);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    logError(message);
+    exit(1);
+  }
+};
+
+const isDirectExecution = process.argv[1] === fileURLToPath(import.meta.url);
+if (isDirectExecution) {
+  run();
+}

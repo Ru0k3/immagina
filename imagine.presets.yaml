@@ -1,0 +1,39 @@
+version: 1
+
+defaults:
+  provider: replicate
+  model: black-forest-labs/flux-schnell
+  imageSize: 1024x1024
+  format: png
+  timeoutSeconds: 120
+
+presets:
+  default:
+    description: Balanced default for website and social assets; approx $0.30 / 100 images.
+    input:
+      aspect_ratio: "1:1"
+      output_quality: 90
+
+  draft-ultra-cheap:
+    description: Ultra-cheap fast drafts for quick concept exploration; approx $0.16 / 100 images.
+    model: bytedance/sdxl-lightning-4step:6f7a773af6fc3e8de9d5a3c00be77c17308914bf67772726aff83496ba1e3bbe
+    imageSize: 1024x1024
+    input:
+      width: 1024
+      height: 1024
+      num_inference_steps: 4
+
+  photo-fast:
+    description: Fast photoreal iteration for social and web visuals; approx $0.30 / 100 images.
+    imageSize: 1152x896
+    input:
+      aspect_ratio: "3:2"
+      output_quality: 85
+
+  poster-hq:
+    description: Higher-quality final pass for selected hero/poster assets; approx $2.50 / 100 images.
+    model: black-forest-labs/flux-dev
+    imageSize: 896x1344
+    input:
+      aspect_ratio: "2:3"
+      output_quality: 95
