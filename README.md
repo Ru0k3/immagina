@@ -55,7 +55,12 @@ Where:
 Run metadata database:
 
 - File: `out/imagine.runs.json`
-- Appends one record per non-dry-run execution with prompt, resolved params, provider request payload, prediction ids/urls, and output paths
+- `generate`: appends one record per non-dry-run execution
+- `generate-many`: appends one record per successfully generated image (updated incrementally during the batch)
+
+Rate limits:
+
+- `generate-many` automatically waits and retries on provider rate-limit responses (HTTP 429).
 
 Examples:
 

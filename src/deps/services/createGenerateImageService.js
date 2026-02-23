@@ -3,6 +3,10 @@ import { randomUUID } from "node:crypto";
 const MODEL_OWNER_NAME_PATTERN = /^[^/\s:]+\/[^/\s:]+$/;
 const VERSION_ID_PATTERN = /^[a-f0-9]{64}$/i;
 const URL_PATTERN = /^https?:\/\//i;
+const RATE_LIMIT_DELAY_PATTERN = /resets in ~?(\d+)s/i;
+const RATE_LIMIT_MAX_RETRIES = 30;
+const RATE_LIMIT_FALLBACK_DELAY_MS = 10000;
+const RATE_LIMIT_MAX_DELAY_MS = 60000;
 
 const isInProgressStatus = (status) => status === "starting" || status === "processing";
 
@@ -129,24 +133,100 @@ const toPredictionError = (prediction) => {
   return new Error(`Replicate prediction ${prediction?.status || "unknown"}: ${message}`);
 };
 
+const isRateLimitError = (error) => {
+  if (!error) {
+    return false;
+  }
+
+  if (error.isRateLimit === true || Number(error.status) === 429) {
+    return true;
+  }
+
+  const message = error instanceof Error ? error.message : String(error);
+  return /throttled|rate limit|too many requests/i.test(message);
+};
+
+const parseRateLimitDelayFromMessage = (error) => {
+  const message = error instanceof Error ? error.message : String(error);
+  const match = RATE_LIMIT_DELAY_PATTERN.exec(message);
+  if (!match) {
+    return null;
+  }
+
+  const seconds = Number(match[1]);
+  if (!Number.isFinite(seconds) || seconds < 0) {
+    return null;
+  }
+
+  return seconds * 1000;
+};
+
+const resolveRateLimitDelayMs = ({ error, attempt }) => {
+  const fromHeader = Number(error?.retryAfterSeconds);
+  if (Number.isFinite(fromHeader) && fromHeader >= 0) {
+    return Math.min(RATE_LIMIT_MAX_DELAY_MS, Math.max(1000, (fromHeader + 1) * 1000));
+  }
+
+  const fromMessage = parseRateLimitDelayFromMessage(error);
+  if (fromMessage != null) {
+    return Math.min(RATE_LIMIT_MAX_DELAY_MS, Math.max(1000, fromMessage + 1000));
+  }
+
+  return Math.min(
+    RATE_LIMIT_MAX_DELAY_MS,
+    RATE_LIMIT_FALLBACK_DELAY_MS + (Number(attempt) - 1) * 2000,
+  );
+};
+
+const withRateLimitRetry = async ({
+  operation,
+  sleep,
+  maxRetries = RATE_LIMIT_MAX_RETRIES,
+}) => {
+  let retries = 0;
+
+  while (true) {
+    try {
+      return await operation();
+    } catch (error) {
+      if (!isRateLimitError(error) || retries >= maxRetries) {
+        throw error;
+      }
+
+      retries += 1;
+      const waitMs = resolveRateLimitDelayMs({
+        error,
+        attempt: retries,
+      });
+      await sleep(waitMs);
+    }
+  }
+};
+
 const createPrediction = async ({
   replicateClient,
   modelIdentifier,
   input,
+  sleep,
 }) => {
-  if (modelIdentifier.mode === "ownerName") {
-    return replicateClient.createPredictionByModel({
-      owner: modelIdentifier.owner,
-      name: modelIdentifier.name,
-      input,
-      waitSeconds: 60,
-    });
-  }
+  return withRateLimitRetry({
+    sleep,
+    operation: async () => {
+      if (modelIdentifier.mode === "ownerName") {
+        return replicateClient.createPredictionByModel({
+          owner: modelIdentifier.owner,
+          name: modelIdentifier.name,
+          input,
+          waitSeconds: 60,
+        });
+      }
 
-  return replicateClient.createPredictionByVersion({
-    version: modelIdentifier.version,
-    input,
-    waitSeconds: 60,
+      return replicateClient.createPredictionByVersion({
+        version: modelIdentifier.version,
+        input,
+        waitSeconds: 60,
+      });
+    },
   });
 };
 
@@ -166,8 +246,12 @@ const waitForCompletion = async ({
     }
 
     await sleep(1000);
-    current = await replicateClient.getPrediction({
-      predictionId: current.id,
+    current = await withRateLimitRetry({
+      sleep,
+      operation: () =>
+        replicateClient.getPrediction({
+          predictionId: current.id,
+        }),
     });
   }
 
@@ -238,6 +322,7 @@ const generateOneOutput = async ({
     replicateClient,
     modelIdentifier,
     input,
+    sleep,
   });
 
   const finalPrediction = await waitForCompletion({
@@ -255,7 +340,10 @@ const generateOneOutput = async ({
   }
 
   const outputUrl = requireSingleOutputUrl(finalPrediction.output);
-  const imageBytes = await replicateClient.downloadFile({ url: outputUrl });
+  const imageBytes = await withRateLimitRetry({
+    sleep,
+    operation: () => replicateClient.downloadFile({ url: outputUrl }),
+  });
   const savedPath = await imageOutput.writeImageBuffer({
     outputPath,
     bytes: imageBytes,
@@ -400,7 +488,9 @@ export const createGenerateImageService = ({
       });
     }
 
+    const batchId = randomUUID();
     const items = [];
+    const recordIds = [];
     for (const plannedOutput of runPlan.outputs) {
       const one = await generateOneOutput({
         replicateClient,
@@ -413,45 +503,51 @@ export const createGenerateImageService = ({
         sleep,
       });
 
+      const perImageRecord = buildRunRecord({
+        command: "generate-many",
+        prompt,
+        request: {
+          preset: resolvedPreset.presetName,
+          count: total,
+          sequence: plannedOutput.sequence,
+          batchId,
+          baseOutputDir: runPlan.baseOutputDir,
+          runFolderPath: runPlan.runFolderPath,
+          name: typeof name === "string" && name.trim() !== "" ? name.trim() : null,
+        },
+        resolvedPreset,
+        providerRequest: {
+          modelMode: modelIdentifier.mode,
+          model: resolvedPreset.model,
+          input,
+        },
+        outputs: [
+          {
+            sequence: plannedOutput.sequence,
+            path: one.output.path,
+            url: one.output.url,
+          },
+        ],
+        predictions: [one.prediction],
+      });
+      const savedRecord = await runStore.appendRun({ record: perImageRecord });
+      recordIds.push(savedRecord.id);
+
       items.push(
         Object.freeze({
           sequence: plannedOutput.sequence,
           output: one.output,
           prediction: one.prediction,
+          runRecordId: savedRecord.id,
         }),
       );
     }
 
-    const runRecord = buildRunRecord({
-      command: "generate-many",
-      prompt,
-      request: {
-        preset: resolvedPreset.presetName,
-        count: total,
-        baseOutputDir: runPlan.baseOutputDir,
-        runFolderPath: runPlan.runFolderPath,
-        name: typeof name === "string" && name.trim() !== "" ? name.trim() : null,
-      },
-      resolvedPreset,
-      providerRequest: {
-        modelMode: modelIdentifier.mode,
-        model: resolvedPreset.model,
-        input,
-      },
-      outputs: items.map((item) => ({
-        sequence: item.sequence,
-        path: item.output.path,
-        url: item.output.url,
-      })),
-      predictions: items.map((item) => item.prediction),
-    });
-
-    const savedRecord = await runStore.appendRun({ record: runRecord });
-
     return Object.freeze({
       dryRun: false,
       run: Object.freeze({
-        id: savedRecord.id,
+        batchId,
+        recordIds: Object.freeze(recordIds),
         dbPath: runStore.getFilePath(),
         dateSegment: runPlan.dateSegment,
         runFolderName: runPlan.runFolderName,

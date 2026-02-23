@@ -24,7 +24,32 @@ const parseTextSafely = async (response) => {
   }
 };
 
-const toRequestError = ({ method, path, status, jsonBody, textBody }) => {
+const parseRetryAfterSeconds = (headerValue) => {
+  if (typeof headerValue !== "string" || headerValue.trim() === "") {
+    return null;
+  }
+
+  const numeric = Number(headerValue);
+  if (Number.isFinite(numeric) && numeric >= 0) {
+    return Math.ceil(numeric);
+  }
+
+  const dateMs = Date.parse(headerValue);
+  if (Number.isFinite(dateMs)) {
+    return Math.max(0, Math.ceil((dateMs - Date.now()) / 1000));
+  }
+
+  return null;
+};
+
+const toRequestError = ({
+  method,
+  path,
+  status,
+  jsonBody,
+  textBody,
+  retryAfterSeconds,
+}) => {
   const providerMessage =
     typeof jsonBody?.detail === "string"
       ? jsonBody.detail
@@ -35,7 +60,14 @@ const toRequestError = ({ method, path, status, jsonBody, textBody }) => {
       : null;
 
   const suffix = providerMessage || textBody || "Unknown provider error";
-  return new Error(`Replicate request failed: ${method} ${path} (${status}) - ${suffix}`);
+  const error = new Error(`Replicate request failed: ${method} ${path} (${status}) - ${suffix}`);
+  error.name = "ReplicateRequestError";
+  error.status = status;
+  error.method = method;
+  error.path = path;
+  error.retryAfterSeconds = retryAfterSeconds;
+  error.isRateLimit = status === 429;
+  return error;
 };
 
 const ensureToken = (apiToken) => {
@@ -72,12 +104,16 @@ export const createReplicateClient = ({
     const jsonBody = await parseJsonSafely(response);
     if (!response.ok) {
       const textBody = jsonBody ? "" : await parseTextSafely(response);
+      const retryAfterSeconds = parseRetryAfterSeconds(
+        response.headers.get("retry-after"),
+      );
       throw toRequestError({
         method,
         path,
         status: response.status,
         jsonBody,
         textBody,
+        retryAfterSeconds,
       });
     }
 
@@ -135,7 +171,17 @@ export const createReplicateClient = ({
     });
 
     if (!response.ok) {
-      throw new Error(`Failed to download image: ${response.status}`);
+      const retryAfterSeconds = parseRetryAfterSeconds(
+        response.headers.get("retry-after"),
+      );
+      const error = new Error(`Failed to download image: ${response.status}`);
+      error.name = "ReplicateRequestError";
+      error.status = response.status;
+      error.method = "GET";
+      error.path = url;
+      error.retryAfterSeconds = retryAfterSeconds;
+      error.isRateLimit = response.status === 429;
+      throw error;
     }
 
     const bytes = await response.arrayBuffer();

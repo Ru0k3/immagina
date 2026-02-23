@@ -125,6 +125,7 @@ Provider/model resolution:
 - `generate` requires `--output` and treats multi-image provider outputs as an error.
 - `generate-many` outputs `--count` images (generated sequentially in phase 1).
 - `generate-many` auto-builds output folders/files so users do not need to name files.
+- `generate-many` automatically waits/retries when provider returns rate-limit errors (HTTP 429).
 
 Opinionated folder layout for `generate-many`:
 
@@ -141,7 +142,8 @@ Rules:
 Run database:
 
 - File: `out/imagine.runs.json`.
-- Append one record per non-dry-run command execution.
+- `generate`: append one record per non-dry-run execution.
+- `generate-many`: append one record per completed image so partial progress is persisted.
 - Each record includes original prompt, request params, resolved preset, provider payload, prediction metadata, and output paths.
 
 ## Future-provider compatibility rule
