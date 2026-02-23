@@ -54,18 +54,18 @@ export const registerDoctorCommand = ({ program, deps }) => {
         });
       }
 
-      const token = process.env.REPLICATE_API_TOKEN;
+      const token = process.env.IMMAGINA_REPLICATE_API_TOKEN;
       if (typeof token === "string" && token.trim() !== "") {
         checks.push({
           id: "replicate-token",
           status: STATUS.PASS,
-          message: "REPLICATE_API_TOKEN is set",
+          message: "IMMAGINA_REPLICATE_API_TOKEN is set",
         });
       } else {
         checks.push({
           id: "replicate-token",
           status: STATUS.WARN,
-          message: "REPLICATE_API_TOKEN is not set (generation calls will fail)",
+          message: "IMMAGINA_REPLICATE_API_TOKEN is not set (generation calls will fail)",
         });
       }
 

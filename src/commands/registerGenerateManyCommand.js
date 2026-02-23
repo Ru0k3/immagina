@@ -15,9 +15,9 @@ export const registerGenerateManyCommand = ({ program, deps }) => {
       "after",
       `
 Examples:
-  $ immagina generate-many --prompt "Classic novel reading app cover art" --model-preset draft-ultra-cheap --size-preset square --count 10 --out-dir ./out/social
-  $ immagina generate-many --prompt "Instagram quote cards for Austen" --model-preset default --size-preset landscape --count 6 --out-dir ./out/social
-  $ immagina generate-many --prompt "Retro collage for launch" --model-preset poster-hq --size-preset portrait --count 4 --out-dir ./out/launch --name launch-set --dry-run
+  $ immagina generate-many --prompt "Classic novel reading app cover art" --model-preset replicate-sdxl-lightning-4step --size-preset square --count 10 --out-dir ./out/social
+  $ immagina generate-many --prompt "Instagram quote cards for Austen" --model-preset replicate-flux-schnell --size-preset landscape --count 6 --out-dir ./out/social
+  $ immagina generate-many --prompt "Retro collage for launch" --model-preset replicate-flux-dev --size-preset portrait --count 4 --out-dir ./out/launch --name launch-set --dry-run
 `,
     )
     .action(async (options) => {

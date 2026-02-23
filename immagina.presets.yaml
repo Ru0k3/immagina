@@ -5,14 +5,14 @@ defaults:
   timeoutSeconds: 120
 
 modelPresets:
-  default:
+  replicate-flux-schnell:
     provider: replicate
     model: black-forest-labs/flux-schnell
     description: Balanced default for website and social assets; approx $0.30 / 100 images.
     input:
       output_quality: 90
 
-  draft-ultra-cheap:
+  replicate-sdxl-lightning-4step:
     provider: replicate
     description: Ultra-cheap fast drafts for quick concept exploration; approx $0.16 / 100 images.
     model: bytedance/sdxl-lightning-4step:6f7a773af6fc3e8de9d5a3c00be77c17308914bf67772726aff83496ba1e3bbe
@@ -21,12 +21,47 @@ modelPresets:
       height: 1024
       num_inference_steps: 4
 
-  poster-hq:
+  replicate-flux-dev:
     provider: replicate
     description: Higher-quality final pass for selected hero/poster assets; approx $2.50 / 100 images.
     model: black-forest-labs/flux-dev
     input:
       output_quality: 95
+
+  replicate-openai-gpt-image-1-5:
+    provider: replicate
+    description: OpenAI GPT Image 1.5 (latest GPT image model on Replicate).
+    model: openai/gpt-image-1.5
+    input:
+      number_of_images: 1
+      quality: auto
+
+  replicate-google-nano-banana-pro:
+    provider: replicate
+    description: Google Nano Banana Pro (Gemini image generation/editing model).
+    model: google/nano-banana-pro
+    input:
+      resolution: 2K
+
+  replicate-xai-grok-imagine-image:
+    provider: replicate
+    description: xAI Grok Imagine Image (latest Grok image model on Replicate).
+    model: xai/grok-imagine-image
+    input: {}
+
+  replicate-bfl-flux-2-max:
+    provider: replicate
+    description: Black Forest Labs FLUX.2 [max] (latest top-tier FLUX model).
+    model: black-forest-labs/flux-2-max
+    input:
+      output_quality: 90
+
+  replicate-bytedance-seedream-4-5:
+    provider: replicate
+    description: ByteDance Seedream 4.5 (latest Seedream model on Replicate).
+    model: bytedance/seedream-4.5
+    input:
+      size: 2K
 
 sizePresets:
   square:

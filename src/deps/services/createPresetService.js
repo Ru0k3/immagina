@@ -93,6 +93,60 @@ const resolvePresetConfig = ({
   };
 };
 
+const listPresetConfig = ({ parsedConfig }) => {
+  const modelPresets = asObject(parsedConfig.modelPresets);
+  const sizePresets = asObject(parsedConfig.sizePresets);
+
+  const modelItems = Object.entries(modelPresets).map(([name, value]) => {
+    const item = asObject(value);
+    return Object.freeze({
+      name,
+      provider: optionalString(item.provider),
+      model: optionalString(item.model),
+      description: optionalString(item.description),
+    });
+  });
+
+  const sizeItems = Object.entries(sizePresets).map(([name, value]) => {
+    const item = asObject(value);
+    return Object.freeze({
+      name,
+      imageSize: optionalString(item.imageSize),
+      description: optionalString(item.description),
+    });
+  });
+
+  return Object.freeze({
+    modelPresets: Object.freeze(modelItems),
+    sizePresets: Object.freeze(sizeItems),
+  });
+};
+
+const getPresetByName = ({ parsedConfig, kind, name }) => {
+  const normalizedKind = requireString(kind, "kind").toLowerCase();
+  const normalizedName = requireString(name, "name");
+  if (normalizedKind !== "model" && normalizedKind !== "size") {
+    throw new Error(`Unsupported preset kind "${kind}". Expected "model" or "size".`);
+  }
+
+  const bucket =
+    normalizedKind === "model"
+      ? asObject(parsedConfig.modelPresets)
+      : asObject(parsedConfig.sizePresets);
+  const item = asObject(bucket[normalizedName]);
+  if (!bucket[normalizedName]) {
+    throw new Error(
+      `${normalizedKind === "model" ? "Model" : "Size"} preset "${normalizedName}" not found in ${PRESET_FILE_NAME}`,
+    );
+  }
+
+  return Object.freeze({
+    kind: normalizedKind,
+    name: normalizedName,
+    value: item,
+  });
+};
+
 export const createPresetService = ({ cwd }) => {
   const getPreset = ({ modelPresetName, sizePresetName }) => {
     const normalizedModelPresetName = requireString(modelPresetName, "modelPreset");
@@ -110,7 +164,34 @@ export const createPresetService = ({ cwd }) => {
     });
   };
 
+  const listPresets = () => {
+    const { filePath, content } = readPresetFile({ cwd });
+    const listed = listPresetConfig({ parsedConfig: content });
+    return Object.freeze({
+      sourceFilePath: filePath,
+      modelPresets: listed.modelPresets,
+      sizePresets: listed.sizePresets,
+    });
+  };
+
+  const getPresetByKindAndName = ({ kind, name }) => {
+    const { filePath, content } = readPresetFile({ cwd });
+    const found = getPresetByName({
+      parsedConfig: content,
+      kind,
+      name,
+    });
+    return Object.freeze({
+      sourceFilePath: filePath,
+      kind: found.kind,
+      name: found.name,
+      value: found.value,
+    });
+  };
+
   return Object.freeze({
     getPreset,
+    listPresets,
+    getPresetByKindAndName,
   });
 };

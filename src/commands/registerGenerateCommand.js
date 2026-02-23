@@ -13,9 +13,9 @@ export const registerGenerateCommand = ({ program, deps }) => {
       "after",
       `
 Examples:
-  $ immagina generate --prompt "A neon alley at night" --model-preset default --size-preset square --output ./out/alley.png
-  $ immagina generate --prompt "Minimal poster design" --model-preset poster-hq --size-preset portrait --output ./out/poster.png --json
-  $ immagina generate --prompt "A rainy city" --model-preset default --size-preset landscape --output ./out/city.png --dry-run
+  $ immagina generate --prompt "A neon alley at night" --model-preset replicate-flux-schnell --size-preset square --output ./out/alley.png
+  $ immagina generate --prompt "Minimal poster design" --model-preset replicate-flux-dev --size-preset portrait --output ./out/poster.png --json
+  $ immagina generate --prompt "A rainy city" --model-preset replicate-flux-schnell --size-preset landscape --output ./out/city.png --dry-run
 `,
     )
     .action(async (options) => {

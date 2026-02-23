@@ -11,21 +11,52 @@ Status: implemented for phase 1 (Replicate provider).
 
 ## Commands
 
+Generate one image:
+
 ```bash
-immagina generate --prompt "<text>" --model-preset <name> --size-preset <name> --output <file-path>
+immagina generate \
+  --prompt "<text>" \
+  --model-preset <name> \
+  --size-preset <name> \
+  --output <file-path>
+```
+
+Generate multiple images:
+
+```bash
+immagina generate-many \
+  --prompt "<text>" \
+  --model-preset <name> \
+  --size-preset <name> \
+  --count <number> \
+  --out-dir <folder-path>
+```
+
+Preset discovery:
+
+```bash
+immagina presets list
 ```
 
 ```bash
-immagina generate-many --prompt "<text>" --model-preset <name> --size-preset <name> --count <number> --out-dir <folder-path>
+immagina presets show \
+  --kind <model|size> \
+  --name <preset-id>
 ```
+
+Image provenance lookup:
 
 ```bash
 immagina trace <file-path>
 ```
 
+Environment diagnostics:
+
 ```bash
 immagina doctor [--json]
 ```
+
+Shell completion:
 
 ```bash
 immagina completion <bash|zsh|fish>
@@ -46,6 +77,11 @@ Preset requirements:
 - `--model-preset` is required.
 - `--size-preset` is required.
 - No implicit fallback preset is used by CLI.
+
+Preset discovery:
+
+- List all presets: `immagina presets list`
+- Show one preset in detail: `immagina presets show --kind model --name replicate-flux-schnell`
 
 Preset file:
 
@@ -94,7 +130,7 @@ Examples:
 ```bash
 immagina generate \
   --prompt "A film still of a neon-lit rainy alley" \
-  --model-preset default \
+  --model-preset replicate-flux-schnell \
   --size-preset square \
   --output ./out/alley.png
 ```
@@ -102,7 +138,7 @@ immagina generate \
 ```bash
 immagina generate-many \
   --prompt "Instagram assets for a classic book reading app" \
-  --model-preset draft-ultra-cheap \
+  --model-preset replicate-sdxl-lightning-4step \
   --size-preset square \
   --count 10 \
   --out-dir ./out/social
@@ -114,6 +150,10 @@ immagina trace ./out/social/20260223/0001-launch/launch-001.png
 
 ```bash
 immagina doctor --json
+```
+
+```bash
+immagina presets list
 ```
 
 ## Interface stability rule
@@ -164,24 +204,24 @@ node src/cli.js --help
 Dry run (no API call):
 
 ```bash
-node src/cli.js generate --prompt "test prompt" --model-preset default --size-preset square --output ./out/test.png --dry-run
+node src/cli.js generate --prompt "test prompt" --model-preset replicate-flux-schnell --size-preset square --output ./out/test.png --dry-run
 ```
 
 Batch dry run (no API call):
 
 ```bash
-node src/cli.js generate-many --prompt "test prompt" --model-preset default --size-preset square --count 3 --out-dir ./out/test-run --dry-run
+node src/cli.js generate-many --prompt "test prompt" --model-preset replicate-flux-schnell --size-preset square --count 3 --out-dir ./out/test-run --dry-run
 ```
 
 Generate image:
 
 ```bash
-export REPLICATE_API_TOKEN="r8_..."
-node src/cli.js generate --prompt "A neon alley at night" --model-preset default --size-preset square --output ./out/alley.png
+export IMMAGINA_REPLICATE_API_TOKEN="r8_..."
+node src/cli.js generate --prompt "A neon alley at night" --model-preset replicate-flux-schnell --size-preset square --output ./out/alley.png
 ```
 
 Disable provenance for one run:
 
 ```bash
-node src/cli.js generate --prompt "A neon alley at night" --model-preset default --size-preset square --output ./out/alley.png --no-provenance
+node src/cli.js generate --prompt "A neon alley at night" --model-preset replicate-flux-schnell --size-preset square --output ./out/alley.png --no-provenance
 ```

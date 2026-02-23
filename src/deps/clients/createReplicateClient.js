@@ -72,7 +72,7 @@ const toRequestError = ({
 
 const ensureToken = (apiToken) => {
   if (!apiToken) {
-    throw new Error("REPLICATE_API_TOKEN is required.");
+    throw new Error("IMMAGINA_REPLICATE_API_TOKEN is required.");
   }
 };
 

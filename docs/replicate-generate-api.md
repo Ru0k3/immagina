@@ -19,12 +19,12 @@ Command contract (already decided):
 
 Required header for all Replicate API calls:
 
-- `Authorization: Bearer <REPLICATE_API_TOKEN>`
+- `Authorization: Bearer <IMMAGINA_REPLICATE_API_TOKEN>`
 
 Token notes:
 
 - Tokens are secret credentials and start with `r8_`.
-- For this CLI, use env var `REPLICATE_API_TOKEN`.
+- For this CLI, use env var `IMMAGINA_REPLICATE_API_TOKEN`.
 
 ## 2. Endpoints we need
 

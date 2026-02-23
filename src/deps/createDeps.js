@@ -18,7 +18,7 @@ export const createDeps = ({ cwd, env, fetchImpl }) => {
 
   const presetService = createPresetService({ cwd });
   const replicateClient = createReplicateClient({
-    apiToken: env.REPLICATE_API_TOKEN,
+    apiToken: env.IMMAGINA_REPLICATE_API_TOKEN,
     fetchImpl,
   });
   const imageOutput = createImageOutputService({ cwd });

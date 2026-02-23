@@ -16,7 +16,7 @@ _immagina_completion() {
   cmd="\${COMP_WORDS[1]}"
 
   if [[ \${COMP_CWORD} -eq 1 ]]; then
-    COMPREPLY=( $(compgen -W "generate generate-many trace doctor completion help" -- "$cur") )
+    COMPREPLY=( $(compgen -W "generate generate-many presets trace doctor completion help" -- "$cur") )
     return 0
   fi
 
@@ -32,6 +32,13 @@ _immagina_completion() {
       ;;
     doctor)
       COMPREPLY=( $(compgen -W "--json --help -h" -- "$cur") )
+      ;;
+    presets)
+      if [[ \${COMP_CWORD} -eq 2 ]]; then
+        COMPREPLY=( $(compgen -W "list show" -- "$cur") )
+      else
+        COMPREPLY=( $(compgen -W "--help -h --json --kind --name" -- "$cur") )
+      fi
       ;;
     completion)
       if [[ \${COMP_CWORD} -eq 2 ]]; then
@@ -53,6 +60,7 @@ _immagina() {
   commands=(
     "generate:Generate one image"
     "generate-many:Generate multiple images"
+    "presets:List and inspect available presets"
     "trace:Lookup generation inputs by file hash"
     "doctor:Run environment and filesystem checks"
     "completion:Print shell completion script"
@@ -80,6 +88,13 @@ _immagina() {
         doctor)
           _arguments "--json[Machine-readable output]"
           ;;
+        presets)
+          if [[ "$words[3]" == "show" ]]; then
+            _arguments "--kind[Preset kind]:kind:(model size)" "--name[Preset name]" "--json[Machine-readable output]"
+          else
+            _arguments "1:action:(list show)" "--json[Machine-readable output]"
+          fi
+          ;;
         completion)
           _arguments "1:shell:(bash zsh fish)"
           ;;
@@ -94,6 +109,7 @@ _immagina "$@"
 const buildFishCompletion = () => `# immagina fish completion
 complete -c immagina -f -n "__fish_use_subcommand" -a "generate" -d "Generate one image"
 complete -c immagina -f -n "__fish_use_subcommand" -a "generate-many" -d "Generate multiple images"
+complete -c immagina -f -n "__fish_use_subcommand" -a "presets" -d "List and inspect available presets"
 complete -c immagina -f -n "__fish_use_subcommand" -a "trace" -d "Lookup generation inputs by file hash"
 complete -c immagina -f -n "__fish_use_subcommand" -a "doctor" -d "Run environment and filesystem checks"
 complete -c immagina -f -n "__fish_use_subcommand" -a "completion" -d "Print shell completion script"

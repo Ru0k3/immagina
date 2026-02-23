@@ -33,6 +33,14 @@ immagina generate-many [options]
 ```
 
 ```bash
+immagina presets list
+```
+
+```bash
+immagina presets show --kind <model|size> --name <preset-id>
+```
+
+```bash
 immagina trace <file-path>
 ```
 
@@ -94,7 +102,7 @@ defaults:
   timeoutSeconds: 120
 
 modelPresets:
-  default:
+  replicate-flux-schnell:
     provider: replicate
     model: black-forest-labs/flux-schnell
     description: Balanced default for website and social assets; approx $0.30 / 100 images.
@@ -111,6 +119,7 @@ sizePresets:
 Preset naming rule:
 
 - Under `modelPresets`, each property key is the model preset name.
+- Model preset IDs should map provider + model name as much as possible (for example, `replicate-flux-schnell`).
 - Under `sizePresets`, each property key is the size preset name.
 - Keep provider/model in model presets.
 - Keep imageSize in size presets.
