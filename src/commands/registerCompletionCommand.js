@@ -8,8 +8,8 @@ const toShell = (value) => {
   return shell;
 };
 
-const buildBashCompletion = () => `# imagine bash completion
-_imagine_completion() {
+const buildBashCompletion = () => `# immagina bash completion
+_immagina_completion() {
   local cur prev cmd
   cur="\${COMP_WORDS[COMP_CWORD]}"
   prev="\${COMP_WORDS[COMP_CWORD-1]}"
@@ -43,12 +43,12 @@ _imagine_completion() {
   esac
 }
 
-complete -F _imagine_completion imagine
+complete -F _immagina_completion immagina
 `;
 
-const buildZshCompletion = () => `#compdef imagine
+const buildZshCompletion = () => `#compdef immagina
 
-_imagine() {
+_immagina() {
   local -a commands
   commands=(
     "generate:Generate one image"
@@ -64,7 +64,7 @@ _imagine() {
 
   case $state in
     cmds)
-      _describe "imagine command" commands
+      _describe "immagina command" commands
       ;;
     args)
       case $words[2] in
@@ -88,17 +88,17 @@ _imagine() {
   esac
 }
 
-_imagine "$@"
+_immagina "$@"
 `;
 
-const buildFishCompletion = () => `# imagine fish completion
-complete -c imagine -f -n "__fish_use_subcommand" -a "generate" -d "Generate one image"
-complete -c imagine -f -n "__fish_use_subcommand" -a "generate-many" -d "Generate multiple images"
-complete -c imagine -f -n "__fish_use_subcommand" -a "trace" -d "Lookup generation inputs by file hash"
-complete -c imagine -f -n "__fish_use_subcommand" -a "doctor" -d "Run environment and filesystem checks"
-complete -c imagine -f -n "__fish_use_subcommand" -a "completion" -d "Print shell completion script"
+const buildFishCompletion = () => `# immagina fish completion
+complete -c immagina -f -n "__fish_use_subcommand" -a "generate" -d "Generate one image"
+complete -c immagina -f -n "__fish_use_subcommand" -a "generate-many" -d "Generate multiple images"
+complete -c immagina -f -n "__fish_use_subcommand" -a "trace" -d "Lookup generation inputs by file hash"
+complete -c immagina -f -n "__fish_use_subcommand" -a "doctor" -d "Run environment and filesystem checks"
+complete -c immagina -f -n "__fish_use_subcommand" -a "completion" -d "Print shell completion script"
 
-complete -c imagine -n "__fish_seen_subcommand_from completion" -a "bash zsh fish"
+complete -c immagina -n "__fish_seen_subcommand_from completion" -a "bash zsh fish"
 `;
 
 const renderForShell = (shell) => {

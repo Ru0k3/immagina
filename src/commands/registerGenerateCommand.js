@@ -3,19 +3,19 @@ export const registerGenerateCommand = ({ program, deps }) => {
     .command("generate")
     .description("Generate one image from prompt, model preset, and size preset")
     .requiredOption("-p, --prompt <text>", "Prompt text")
-    .requiredOption("--model-preset <name>", "Model preset name from imagine.presets.yaml")
-    .requiredOption("--size-preset <name>", "Size preset name from imagine.presets.yaml")
+    .requiredOption("--model-preset <name>", "Model preset name from immagina.presets.yaml")
+    .requiredOption("--size-preset <name>", "Size preset name from immagina.presets.yaml")
     .requiredOption("-o, --output <file-path>", "Output image file path")
-    .option("--no-provenance", "Do not write prompt/provider/model/size metadata to ~/.imagine/provenance.json")
+    .option("--no-provenance", "Do not write prompt/provider/model/size metadata to ~/.immagina/provenance.json")
     .option("--dry-run", "Resolve and validate configuration without calling provider")
     .option("--json", "Print machine-readable JSON output")
     .addHelpText(
       "after",
       `
 Examples:
-  $ imagine generate --prompt "A neon alley at night" --model-preset default --size-preset square --output ./out/alley.png
-  $ imagine generate --prompt "Minimal poster design" --model-preset poster-hq --size-preset portrait --output ./out/poster.png --json
-  $ imagine generate --prompt "A rainy city" --model-preset default --size-preset landscape --output ./out/city.png --dry-run
+  $ immagina generate --prompt "A neon alley at night" --model-preset default --size-preset square --output ./out/alley.png
+  $ immagina generate --prompt "Minimal poster design" --model-preset poster-hq --size-preset portrait --output ./out/poster.png --json
+  $ immagina generate --prompt "A rainy city" --model-preset default --size-preset landscape --output ./out/city.png --dry-run
 `,
     )
     .action(async (options) => {

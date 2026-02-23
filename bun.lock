@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "imagine",
+      "name": "immagina",
       "dependencies": {
         "commander": "^14.0.0",
         "js-yaml": "^4.1.0",

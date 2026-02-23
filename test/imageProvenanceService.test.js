@@ -6,7 +6,7 @@ import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { createImageProvenanceService } from "../src/deps/services/createImageProvenanceService.js";
 
 const makeSandbox = async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), "imagine-provenance-test-"));
+  const root = await mkdtemp(path.join(os.tmpdir(), "immagina-provenance-test-"));
   const cwd = path.join(root, "cwd");
   const home = path.join(root, "home");
   await mkdir(cwd, { recursive: true });
@@ -92,7 +92,7 @@ test("retention cap keeps only the most recent records", async () => {
     cwd,
     homeDir: home,
     env: {
-      IMAGINE_PROVENANCE_MAX_RECORDS: "3",
+      IMMAGINA_PROVENANCE_MAX_RECORDS: "3",
     },
   });
 

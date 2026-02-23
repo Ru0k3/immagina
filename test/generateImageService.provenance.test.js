@@ -10,7 +10,7 @@ import { createOutputLayoutService } from "../src/deps/services/createOutputLayo
 import { createRunStoreService } from "../src/deps/services/createRunStoreService.js";
 
 const makeSandbox = async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), "imagine-generate-test-"));
+  const root = await mkdtemp(path.join(os.tmpdir(), "immagina-generate-test-"));
   const cwd = path.join(root, "cwd");
   const home = path.join(root, "home");
   await mkdir(cwd, { recursive: true });

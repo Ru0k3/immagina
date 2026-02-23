@@ -33,7 +33,7 @@ const runCli = ({ args, cwd, env }) =>
   });
 
 const createSandbox = async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), "imagine-trace-cli-test-"));
+  const root = await mkdtemp(path.join(os.tmpdir(), "immagina-trace-cli-test-"));
   const cwd = path.join(root, "cwd");
   const home = path.join(root, "home");
   await mkdir(cwd, { recursive: true });
@@ -48,7 +48,7 @@ test("trace returns stored metadata as json", async () => {
   const md5 = createHash("md5").update(bytes).digest("hex");
   await writeFile(filePath, bytes);
 
-  const storePath = path.join(home, ".imagine", "provenance.json");
+  const storePath = path.join(home, ".immagina", "provenance.json");
   await mkdir(path.dirname(storePath), { recursive: true });
   await writeFile(
     storePath,

@@ -4,7 +4,7 @@ import path from "node:path";
 import { mkdir, open, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 
-const STORE_DIR_NAME = ".imagine";
+const STORE_DIR_NAME = ".immagina";
 const STORE_FILE_NAME = "provenance.json";
 const STORE_VERSION = 1;
 const MD5_PATTERN = /^[a-f0-9]{32}$/i;
@@ -154,7 +154,7 @@ const writeJsonAtomically = async ({ filePath, payload }) => {
 
 export const createImageProvenanceService = ({ cwd, env = process.env, homeDir = homedir() }) => {
   const maxRecords = toPositiveIntegerOrFallback(
-    env.IMAGINE_PROVENANCE_MAX_RECORDS,
+    env.IMMAGINA_PROVENANCE_MAX_RECORDS,
     DEFAULT_MAX_RECORDS,
   );
   const storeFilePath = path.join(homeDir, STORE_DIR_NAME, STORE_FILE_NAME);

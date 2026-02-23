@@ -6,7 +6,7 @@ import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRunStoreService } from "../src/deps/services/createRunStoreService.js";
 
 const makeSandbox = async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), "imagine-run-store-test-"));
+  const root = await mkdtemp(path.join(os.tmpdir(), "immagina-run-store-test-"));
   const cwd = path.join(root, "cwd");
   await mkdir(cwd, { recursive: true });
   return { cwd };
@@ -15,7 +15,7 @@ const makeSandbox = async () => {
 test("appendRun migrates legacy array-shaped run DB", async () => {
   const { cwd } = await makeSandbox();
   const service = createRunStoreService({ cwd });
-  const dbPath = path.join(cwd, "out", "imagine.runs.json");
+  const dbPath = path.join(cwd, "out", "immagina.runs.json");
 
   await mkdir(path.dirname(dbPath), { recursive: true });
   await writeFile(
@@ -43,7 +43,7 @@ test("appendRun migrates legacy array-shaped run DB", async () => {
 test("appendRun migrates legacy object.items run DB", async () => {
   const { cwd } = await makeSandbox();
   const service = createRunStoreService({ cwd });
-  const dbPath = path.join(cwd, "out", "imagine.runs.json");
+  const dbPath = path.join(cwd, "out", "immagina.runs.json");
 
   await mkdir(path.dirname(dbPath), { recursive: true });
   await writeFile(

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { load as loadYaml } from "js-yaml";
 
-const PRESET_FILE_NAME = "imagine.presets.yaml";
+const PRESET_FILE_NAME = "immagina.presets.yaml";
 const IMAGE_SIZE_PATTERN = /^\d+x\d+$/i;
 
 const asObject = (value) =>
@@ -59,12 +59,12 @@ const resolvePresetConfig = ({
 
   const modelPreset = asObject(modelPresets[modelPresetName]);
   if (!modelPresets[modelPresetName]) {
-    throw new Error(`Model preset "${modelPresetName}" not found in imagine.presets.yaml`);
+    throw new Error(`Model preset "${modelPresetName}" not found in immagina.presets.yaml`);
   }
 
   const sizePreset = asObject(sizePresets[sizePresetName]);
   if (!sizePresets[sizePresetName]) {
-    throw new Error(`Size preset "${sizePresetName}" not found in imagine.presets.yaml`);
+    throw new Error(`Size preset "${sizePresetName}" not found in immagina.presets.yaml`);
   }
 
   const mergedInput = {

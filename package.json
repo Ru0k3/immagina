@@ -1,11 +1,11 @@
 {
-  "name": "imagine",
+  "name": "immagina",
   "version": "0.1.0",
   "description": "Unified CLI for AI image generation",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yuusoft-org/imagine.git"
+    "url": "git+https://github.com/yuusoft-org/immagina.git"
   },
   "keywords": [
     "cli",
@@ -15,13 +15,13 @@
   ],
   "type": "module",
   "bin": {
-    "imagine": "./src/cli.js"
+    "immagina": "src/cli.js"
   },
   "files": [
     "src",
     "README.md",
     "DEVELOPMENT.md",
-    "imagine.presets.yaml"
+    "immagina.presets.yaml"
   ],
   "scripts": {
     "start": "node ./src/cli.js",

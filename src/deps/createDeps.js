@@ -38,7 +38,7 @@ export const createDeps = ({ cwd, env, fetchImpl }) => {
     runStore,
     sleep,
     cwd,
-    defaultWriteProvenance: !isTruthy(env.IMAGINE_DISABLE_PROVENANCE),
+    defaultWriteProvenance: !isTruthy(env.IMMAGINA_DISABLE_PROVENANCE),
   });
 
   return Object.freeze({

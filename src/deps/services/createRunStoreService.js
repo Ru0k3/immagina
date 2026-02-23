@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-const DB_FILE_NAME = "imagine.runs.json";
+const DB_FILE_NAME = "immagina.runs.json";
 const DB_VERSION = 1;
 
 const asObject = (value) =>

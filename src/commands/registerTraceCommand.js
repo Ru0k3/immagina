@@ -8,8 +8,8 @@ export const registerTraceCommand = ({ program, deps }) => {
       "after",
       `
 Examples:
-  $ imagine trace ./out/social/ad-001.png
-  $ imagine trace ./assets/hero.png --json
+  $ immagina trace ./out/social/ad-001.png
+  $ immagina trace ./assets/hero.png --json
 `,
     )
     .action(async (filePath, options) => {

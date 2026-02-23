@@ -1,8 +1,8 @@
-# Replicate API Notes for `imagine generate`
+# Replicate API Notes for `immagina generate`
 
 Last verified: February 23, 2026.
 
-This document captures the Replicate HTTP API surface needed for the `imagine generate` command.
+This document captures the Replicate HTTP API surface needed for the `immagina generate` command.
 
 Base API URL:
 
@@ -10,7 +10,7 @@ Base API URL:
 
 Command contract (already decided):
 
-- `imagine generate --prompt <text> --model-preset <name> --size-preset <name> --output <file-path>`
+- `immagina generate --prompt <text> --model-preset <name> --size-preset <name> --output <file-path>`
 - Single image output only.
 - Provider/model are resolved from model preset config.
 - `--model-preset` and `--size-preset` are both required (no implicit fallback preset).
@@ -46,7 +46,7 @@ Headers used for create:
 - `Prefer: wait` or `Prefer: wait=<1..60>` (sync mode wait window)
 - Optional `Cancel-After: <duration>` (prediction deadline, e.g. `2m`)
 
-For `imagine generate`:
+For `immagina generate`:
 
 - Start with sync mode (`Prefer: wait=60`) to reduce polling for fast models.
 - If response is not complete, continue with polling (`GET /v1/predictions/{id}`).
@@ -135,7 +135,7 @@ This keeps behavior explicit and aligned with Replicate docs.
 
 Replicate `output` is model-dependent (can be string, array, or object).
 
-For phase 1 (`imagine generate` single image):
+For phase 1 (`immagina generate` single image):
 
 1. Accept output if it resolves to exactly one image URL (or one file-like output).
 2. If multiple images are returned, fail with a clear error.
@@ -145,7 +145,7 @@ Preset ownership:
 
 - Model/size presets are responsible for picking models/inputs that produce exactly one image.
 
-## 5. Suggested request flow for `imagine generate`
+## 5. Suggested request flow for `immagina generate`
 
 1. Resolve required model preset + size preset and validate `provider=replicate` in phase 1.
 2. Build provider payload from resolved preset config + prompt.

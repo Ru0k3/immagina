@@ -69,7 +69,7 @@ export const registerDoctorCommand = ({ program, deps }) => {
         });
       }
 
-      const presetsPath = path.resolve(process.cwd(), "imagine.presets.yaml");
+      const presetsPath = path.resolve(process.cwd(), "immagina.presets.yaml");
       checks.push({
         id: "presets-file",
         status: existsSync(presetsPath) ? STATUS.PASS : STATUS.WARN,
@@ -98,8 +98,8 @@ export const registerDoctorCommand = ({ program, deps }) => {
       checks.push({
         id: "provenance-policy",
         status: STATUS.INFO,
-        message: isTruthy(process.env.IMAGINE_DISABLE_PROVENANCE)
-          ? "Provenance writes are disabled by IMAGINE_DISABLE_PROVENANCE"
+        message: isTruthy(process.env.IMMAGINA_DISABLE_PROVENANCE)
+          ? "Provenance writes are disabled by IMMAGINA_DISABLE_PROVENANCE"
           : "Provenance writes are enabled by default",
       });
 

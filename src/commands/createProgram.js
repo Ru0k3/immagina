@@ -9,7 +9,7 @@ export const createProgram = ({ version, deps }) => {
   const program = new Command();
 
   program
-    .name("imagine")
+    .name("immagina")
     .description("Unified CLI for AI image generation")
     .version(version);
 

@@ -1,4 +1,4 @@
-# imagine
+# immagina
 
 Unified CLI for AI image generation.
 
@@ -12,23 +12,23 @@ Status: implemented for phase 1 (Replicate provider).
 ## Commands
 
 ```bash
-imagine generate --prompt "<text>" --model-preset <name> --size-preset <name> --output <file-path>
+immagina generate --prompt "<text>" --model-preset <name> --size-preset <name> --output <file-path>
 ```
 
 ```bash
-imagine generate-many --prompt "<text>" --model-preset <name> --size-preset <name> --count <number> --out-dir <folder-path>
+immagina generate-many --prompt "<text>" --model-preset <name> --size-preset <name> --count <number> --out-dir <folder-path>
 ```
 
 ```bash
-imagine trace <file-path>
+immagina trace <file-path>
 ```
 
 ```bash
-imagine doctor [--json]
+immagina doctor [--json]
 ```
 
 ```bash
-imagine completion <bash|zsh|fish>
+immagina completion <bash|zsh|fish>
 ```
 
 Required generation inputs:
@@ -49,7 +49,7 @@ Preset requirements:
 
 Preset file:
 
-- Use `imagine.presets.yaml`.
+- Use `immagina.presets.yaml`.
 - Model presets live under `modelPresets:`.
 - Size presets live under `sizePresets:`.
 - Keep provider/model in model presets.
@@ -71,19 +71,19 @@ Where:
 
 Run metadata database:
 
-- `generate`: `<output-folder>/imagine.runs.json` (same folder as `--output`)
-- `generate-many`: `<out-dir>/imagine.runs.json`
+- `generate`: `<output-folder>/immagina.runs.json` (same folder as `--output`)
+- `generate-many`: `<out-dir>/immagina.runs.json`
 - `generate`: appends one record per non-dry-run execution
 - `generate-many`: appends one record per successfully generated image (updated incrementally during the batch)
 
 Image provenance database:
 
-- File: `~/.imagine/provenance.json`
+- File: `~/.immagina/provenance.json`
 - Stored fields per image: `md5`, `provider`, `model`, `imageSize`, `prompt`
-- `imagine trace <file-path>` resolves file MD5 and returns matching metadata
+- `immagina trace <file-path>` resolves file MD5 and returns matching metadata
 - Writes are atomic and lock-protected for concurrent CLI runs
-- Retention is capped by `IMAGINE_PROVENANCE_MAX_RECORDS` (default: `10000`)
-- Set `IMAGINE_DISABLE_PROVENANCE=1` to disable writes globally
+- Retention is capped by `IMMAGINA_PROVENANCE_MAX_RECORDS` (default: `10000`)
+- Set `IMMAGINA_DISABLE_PROVENANCE=1` to disable writes globally
 
 Rate limits:
 
@@ -92,7 +92,7 @@ Rate limits:
 Examples:
 
 ```bash
-imagine generate \
+immagina generate \
   --prompt "A film still of a neon-lit rainy alley" \
   --model-preset default \
   --size-preset square \
@@ -100,7 +100,7 @@ imagine generate \
 ```
 
 ```bash
-imagine generate-many \
+immagina generate-many \
   --prompt "Instagram assets for a classic book reading app" \
   --model-preset draft-ultra-cheap \
   --size-preset square \
@@ -109,11 +109,11 @@ imagine generate-many \
 ```
 
 ```bash
-imagine trace ./out/social/20260223/0001-launch/launch-001.png
+immagina trace ./out/social/20260223/0001-launch/launch-001.png
 ```
 
 ```bash
-imagine doctor --json
+immagina doctor --json
 ```
 
 ## Interface stability rule
@@ -134,25 +134,25 @@ bun install
 Global install:
 
 ```bash
-npm install -g imagine
+npm install -g immagina
 ```
 
 ```bash
-bun add -g imagine
+bun add -g immagina
 ```
 
 Shell completion:
 
 ```bash
-imagine completion zsh > ~/.zsh/completions/_imagine
+immagina completion zsh > ~/.zsh/completions/_immagina
 ```
 
 ```bash
-imagine completion bash > ~/.local/share/bash-completion/completions/imagine
+immagina completion bash > ~/.local/share/bash-completion/completions/immagina
 ```
 
 ```bash
-imagine completion fish > ~/.config/fish/completions/imagine.fish
+immagina completion fish > ~/.config/fish/completions/immagina.fish
 ```
 
 Run help:

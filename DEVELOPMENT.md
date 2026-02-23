@@ -1,6 +1,6 @@
 # Development Guide
 
-Project: `imagine`
+Project: `immagina`
 
 Status: implemented for phase 1 command scope.
 
@@ -25,23 +25,23 @@ Status: implemented for phase 1 command scope.
 Primary commands:
 
 ```bash
-imagine generate [options]
+immagina generate [options]
 ```
 
 ```bash
-imagine generate-many [options]
+immagina generate-many [options]
 ```
 
 ```bash
-imagine trace <file-path>
+immagina trace <file-path>
 ```
 
 ```bash
-imagine doctor [--json]
+immagina doctor [--json]
 ```
 
 ```bash
-imagine completion <bash|zsh|fish>
+immagina completion <bash|zsh|fish>
 ```
 
 Required options:
@@ -82,7 +82,7 @@ Presets are the abstraction layer for provider-specific config.
 
 Source file:
 
-- `imagine.presets.yaml`
+- `immagina.presets.yaml`
 
 Preset schema:
 
@@ -155,20 +155,20 @@ Rules:
 
 Run database:
 
-- `generate`: `<output-folder>/imagine.runs.json`.
-- `generate-many`: `<out-dir>/imagine.runs.json`.
+- `generate`: `<output-folder>/immagina.runs.json`.
+- `generate-many`: `<out-dir>/immagina.runs.json`.
 - `generate`: append one record per non-dry-run execution.
 - `generate-many`: append one record per completed image so partial progress is persisted.
 - Each record includes original prompt, request params, resolved presets, provider payload, prediction metadata, and output paths.
 
 Image provenance database:
 
-- File: `~/.imagine/provenance.json`.
+- File: `~/.immagina/provenance.json`.
 - Stored fields per record: `md5`, `provider`, `model`, `imageSize`, `prompt`.
 - `trace` computes file MD5 and returns the stored generation inputs.
 - Writes are lock-protected and atomic (`rename`-based swap).
-- Retention keeps last `IMAGINE_PROVENANCE_MAX_RECORDS` records (default `10000`).
-- Global opt-out: `IMAGINE_DISABLE_PROVENANCE=1`.
+- Retention keeps last `IMMAGINA_PROVENANCE_MAX_RECORDS` records (default `10000`).
+- Global opt-out: `IMMAGINA_DISABLE_PROVENANCE=1`.
 
 Schema migration strategy:
 
