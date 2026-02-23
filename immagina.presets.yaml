@@ -63,6 +63,27 @@ modelPresets:
     input:
       size: 2K
 
+  google-vertex-gemini-2-5-flash-image:
+    provider: google-vertex
+    description: Google Gemini 2.5 Flash Image via Vertex AI express mode.
+    model: gemini-2.5-flash-image
+    input:
+      imageSize: 1K
+
+  google-gemini-gemini-2-5-flash-image:
+    provider: google-gemini
+    description: Gemini API (AI Studio key) Nano Banana model.
+    model: gemini-2.5-flash-image
+    input:
+      imageSize: 1K
+
+  google-gemini-gemini-3-pro-image-preview:
+    provider: google-gemini
+    description: Gemini API (AI Studio key) Nano Banana Pro preview model.
+    model: gemini-3-pro-image-preview
+    input:
+      imageSize: 1K
+
 sizePresets:
   square:
     description: 1:1 social feed format.

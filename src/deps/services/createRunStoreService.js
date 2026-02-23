@@ -93,12 +93,18 @@ const normalizeRecord = ({ record }) => {
   };
 };
 
-export const createRunStoreService = ({ cwd }) => {
+export const createRunStoreService = ({ cwd, homeDir }) => {
+  const getStorePath = () => {
+    const homeRoot =
+      typeof homeDir === "string" && homeDir.trim() !== "" ? homeDir : cwd;
+    return path.resolve(homeRoot, ".immagina", DB_FILE_NAME);
+  };
+
   const toDbFilePath = ({ dbFilePath }) => {
-    if (typeof dbFilePath !== "string" || dbFilePath.trim() === "") {
-      throw new Error("dbFilePath is required");
+    if (typeof dbFilePath === "string" && dbFilePath.trim() !== "") {
+      return path.resolve(cwd, dbFilePath);
     }
-    return path.resolve(cwd, dbFilePath);
+    return getStorePath();
   };
 
   const appendRun = async ({ record, dbFilePath }) => {
@@ -123,5 +129,6 @@ export const createRunStoreService = ({ cwd }) => {
   return Object.freeze({
     appendRun,
     getDefaultDbFileName,
+    getStorePath,
   });
 };

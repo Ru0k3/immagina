@@ -44,8 +44,10 @@ Examples:
       }
 
       console.log(`Saved image: ${result.output.path}`);
-      console.log(`Prediction ID: ${result.prediction.id}`);
-      console.log(`Replicate URL: ${result.prediction.webUrl}`);
+      console.log(`Provider response ID: ${result.prediction.id ?? "-"}`);
+      if (result.prediction.webUrl) {
+        console.log(`Provider URL: ${result.prediction.webUrl}`);
+      }
       console.log(`Run DB: ${result.run.dbPath}`);
     });
 };

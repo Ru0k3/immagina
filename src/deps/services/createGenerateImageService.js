@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import path from "node:path";
 
 const MODEL_OWNER_NAME_PATTERN = /^[^/\s:]+\/[^/\s:]+$/;
 const VERSION_ID_PATTERN = /^[a-f0-9]{64}$/i;
@@ -8,6 +7,9 @@ const RATE_LIMIT_DELAY_PATTERN = /resets in ~?(\d+)s/i;
 const RATE_LIMIT_MAX_RETRIES = 30;
 const RATE_LIMIT_FALLBACK_DELAY_MS = 10000;
 const RATE_LIMIT_MAX_DELAY_MS = 60000;
+const IMAGE_MIME_TYPE_PATTERN = /^image\//i;
+const VERTEX_MODEL_PREFIX = "publishers/google/models/";
+const GEMINI_MODEL_PREFIX = "models/";
 
 const isInProgressStatus = (status) => status === "starting" || status === "processing";
 
@@ -31,6 +33,12 @@ const ensurePositiveInteger = (value, fieldName) => {
   }
   return numeric;
 };
+
+const asObject = (value) =>
+  value && typeof value === "object" && !Array.isArray(value) ? value : {};
+
+const optionalString = (value) =>
+  typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 
 const parseModelIdentifier = (model) => {
   if (MODEL_OWNER_NAME_PATTERN.test(model)) {
@@ -65,6 +73,26 @@ const parseImageSize = (imageSize) => {
   };
 };
 
+const gcd = (a, b) => {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+  while (y !== 0) {
+    const remainder = x % y;
+    x = y;
+    y = remainder;
+  }
+  return x || 1;
+};
+
+const toAspectRatioFromImageSize = (imageSize) => {
+  const { width, height } = parseImageSize(imageSize);
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return null;
+  }
+  const divisor = gcd(width, height);
+  return `${Math.round(width / divisor)}:${Math.round(height / divisor)}`;
+};
+
 const toReplicateInput = ({ resolvedPreset, prompt }) => {
   const input = {
     ...resolvedPreset.input,
@@ -90,6 +118,86 @@ const toReplicateInput = ({ resolvedPreset, prompt }) => {
   }
 
   return input;
+};
+
+const normalizeVertexModel = (model) => {
+  const normalized = ensureNonEmptyString(model, "model").replace(/^\/+/, "");
+  if (normalized.startsWith(VERTEX_MODEL_PREFIX)) {
+    return normalized;
+  }
+  return `${VERTEX_MODEL_PREFIX}${normalized}`;
+};
+
+const normalizeGeminiModel = (model) => {
+  const normalized = ensureNonEmptyString(model, "model").replace(/^\/+/, "");
+  if (normalized.startsWith(GEMINI_MODEL_PREFIX)) {
+    return normalized.slice(GEMINI_MODEL_PREFIX.length);
+  }
+  return normalized;
+};
+
+const mergeResponseModalities = (existing) => {
+  const next = Array.isArray(existing) ? existing.map((value) => String(value).toUpperCase()) : [];
+  if (!next.includes("IMAGE")) {
+    next.push("IMAGE");
+  }
+  return next;
+};
+
+const toGoogleImageRequestBody = ({ resolvedPreset, prompt }) => {
+  const input = asObject(resolvedPreset.input);
+  const providedGenerationConfig = asObject(input.generationConfig);
+  const providedImageConfig = asObject(providedGenerationConfig.imageConfig);
+
+  const aspectRatio =
+    optionalString(input.aspectRatio) ||
+    optionalString(input.aspect_ratio) ||
+    optionalString(providedImageConfig.aspectRatio) ||
+    toAspectRatioFromImageSize(resolvedPreset.imageSize);
+  const imageSize =
+    optionalString(input.imageSize) ||
+    optionalString(input.image_size) ||
+    optionalString(providedImageConfig.imageSize);
+
+  const imageConfig = {
+    ...providedImageConfig,
+    ...(aspectRatio ? { aspectRatio } : {}),
+    ...(imageSize ? { imageSize } : {}),
+  };
+
+  const generationConfig = {
+    ...providedGenerationConfig,
+    responseModalities: mergeResponseModalities(providedGenerationConfig.responseModalities),
+    ...(Object.keys(imageConfig).length > 0 ? { imageConfig } : {}),
+  };
+
+  const body = {
+    contents: [
+      {
+        role: "user",
+        parts: [{ text: prompt }],
+      },
+    ],
+    generationConfig,
+  };
+
+  if (Object.prototype.hasOwnProperty.call(input, "safetySettings")) {
+    body.safetySettings = input.safetySettings;
+  }
+  if (Object.prototype.hasOwnProperty.call(input, "systemInstruction")) {
+    body.systemInstruction = input.systemInstruction;
+  }
+  if (Object.prototype.hasOwnProperty.call(input, "tools")) {
+    body.tools = input.tools;
+  }
+  if (Object.prototype.hasOwnProperty.call(input, "toolConfig")) {
+    body.toolConfig = input.toolConfig;
+  }
+  if (Object.prototype.hasOwnProperty.call(input, "cachedContent")) {
+    body.cachedContent = input.cachedContent;
+  }
+
+  return body;
 };
 
 const collectUrls = (value, collector = []) => {
@@ -124,6 +232,54 @@ const requireSingleOutputUrl = (output) => {
     throw new Error(`Expected exactly one output image URL, got ${urls.length}.`);
   }
   return urls[0];
+};
+
+const requireSingleInlineImage = (response) => {
+  const matches = [];
+  const candidates = Array.isArray(response?.candidates) ? response.candidates : [];
+  for (const candidate of candidates) {
+    const parts = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
+    for (const part of parts) {
+      const inlineData = part?.inlineData;
+      if (!inlineData || typeof inlineData !== "object") {
+        continue;
+      }
+      const mimeType = optionalString(inlineData.mimeType);
+      const data = inlineData.data;
+      if (typeof data !== "string" || data.trim() === "") {
+        continue;
+      }
+      if (mimeType && !IMAGE_MIME_TYPE_PATTERN.test(mimeType)) {
+        continue;
+      }
+      matches.push({
+        mimeType: mimeType || "application/octet-stream",
+        data,
+      });
+    }
+  }
+
+  if (matches.length !== 1) {
+    throw new Error(`Expected exactly one inline image output, got ${matches.length}.`);
+  }
+  return matches[0];
+};
+
+const toImageFormatFromMimeType = (mimeType) => {
+  const normalized = String(mimeType || "").toLowerCase();
+  if (normalized === "image/png") {
+    return "png";
+  }
+  if (normalized === "image/jpeg" || normalized === "image/jpg") {
+    return "jpg";
+  }
+  if (normalized === "image/webp") {
+    return "webp";
+  }
+  if (normalized === "image/gif") {
+    return "gif";
+  }
+  return null;
 };
 
 const toPredictionError = (prediction) => {
@@ -305,19 +461,19 @@ const buildRunRecord = ({
   predictions,
 });
 
-const buildDbFilePathFromSingleOutput = ({ outputPath, runStore }) =>
-  path.join(path.dirname(outputPath), runStore.getDefaultDbFileName());
-
-const buildDbFilePathFromBaseOutputDir = ({ baseOutputDir, cwd, runStore }) =>
-  path.join(path.resolve(cwd, baseOutputDir), runStore.getDefaultDbFileName());
-
 const normalizeProvider = (resolvedPreset) => {
-  if (resolvedPreset.provider !== "replicate") {
-    throw new Error(`Unsupported provider "${resolvedPreset.provider}". Phase 1 supports only "replicate".`);
+  if (
+    resolvedPreset.provider !== "replicate" &&
+    resolvedPreset.provider !== "google-vertex" &&
+    resolvedPreset.provider !== "google-gemini"
+  ) {
+    throw new Error(
+      `Unsupported provider "${resolvedPreset.provider}". Supported providers: "replicate", "google-vertex", "google-gemini".`,
+    );
   }
 };
 
-const generateOneOutput = async ({
+const generateOneReplicateOutput = async ({
   replicateClient,
   modelIdentifier,
   input,
@@ -367,24 +523,240 @@ const generateOneOutput = async ({
       status: finalPrediction.status,
       webUrl: finalPrediction?.urls?.web || null,
       getUrl: finalPrediction?.urls?.get || null,
+      providerResponseId: null,
     }),
     output: Object.freeze({
       path: savedPath,
       url: outputUrl,
       md5,
+      mimeType: null,
     }),
   });
+};
+
+const generateOneGoogleVertexOutput = async ({
+  googleVertexClient,
+  model,
+  body,
+  outputPath,
+  fallbackFormat,
+  imageOutput,
+  imageProvenance,
+  sleep,
+}) => {
+  const response = await withRateLimitRetry({
+    sleep,
+    operation: () =>
+      googleVertexClient.generateContent({
+        model,
+        body,
+      }),
+  });
+  const image = requireSingleInlineImage(response);
+  const imageBytes = Buffer.from(image.data, "base64");
+  if (imageBytes.length === 0) {
+    throw new Error("Vertex response contained an empty inline image payload.");
+  }
+
+  const formatFromMimeType = toImageFormatFromMimeType(image.mimeType);
+  const savedPath = await imageOutput.writeImageBuffer({
+    outputPath,
+    bytes: imageBytes,
+    format: formatFromMimeType || fallbackFormat,
+  });
+  const md5 = imageProvenance.hashBuffer(imageBytes);
+
+  return Object.freeze({
+    prediction: Object.freeze({
+      id: optionalString(response?.responseId),
+      status: "succeeded",
+      webUrl: null,
+      getUrl: null,
+      providerResponseId: optionalString(response?.responseId),
+    }),
+    output: Object.freeze({
+      path: savedPath,
+      url: null,
+      md5,
+      mimeType: image.mimeType,
+    }),
+  });
+};
+
+const buildReplicatePlan = ({ resolvedPreset, prompt }) => {
+  const modelIdentifier = parseModelIdentifier(resolvedPreset.model);
+  const input = toReplicateInput({
+    resolvedPreset,
+    prompt,
+  });
+
+  return Object.freeze({
+    providerRequest: Object.freeze({
+      modelMode: modelIdentifier.mode,
+      model: resolvedPreset.model,
+      input,
+    }),
+    executeOne: async ({
+      replicateClient,
+      outputPath,
+      imageOutput,
+      imageProvenance,
+      sleep,
+    }) =>
+      generateOneReplicateOutput({
+        replicateClient,
+        modelIdentifier,
+        input,
+        timeoutSeconds: resolvedPreset.timeoutSeconds,
+        outputPath,
+        format: resolvedPreset.format,
+        imageOutput,
+        imageProvenance,
+        sleep,
+      }),
+  });
+};
+
+const buildGoogleVertexPlan = ({ resolvedPreset, prompt }) => {
+  const normalizedModel = normalizeVertexModel(resolvedPreset.model);
+  const body = toGoogleImageRequestBody({
+    resolvedPreset,
+    prompt,
+  });
+
+  return Object.freeze({
+    providerRequest: Object.freeze({
+      api: "generateContent",
+      apiVersion: "v1",
+      model: normalizedModel,
+      body,
+    }),
+    executeOne: async ({
+      googleVertexClient,
+      outputPath,
+      imageOutput,
+      imageProvenance,
+      sleep,
+    }) =>
+      generateOneGoogleVertexOutput({
+        googleVertexClient,
+        model: normalizedModel,
+        body,
+        outputPath,
+        fallbackFormat: resolvedPreset.format,
+        imageOutput,
+        imageProvenance,
+        sleep,
+      }),
+  });
+};
+
+const generateOneGoogleGeminiOutput = async ({
+  googleGeminiClient,
+  model,
+  body,
+  outputPath,
+  fallbackFormat,
+  imageOutput,
+  imageProvenance,
+  sleep,
+}) => {
+  const response = await withRateLimitRetry({
+    sleep,
+    operation: () =>
+      googleGeminiClient.generateContent({
+        model,
+        body,
+      }),
+  });
+  const image = requireSingleInlineImage(response);
+  const imageBytes = Buffer.from(image.data, "base64");
+  if (imageBytes.length === 0) {
+    throw new Error("Gemini response contained an empty inline image payload.");
+  }
+
+  const formatFromMimeType = toImageFormatFromMimeType(image.mimeType);
+  const savedPath = await imageOutput.writeImageBuffer({
+    outputPath,
+    bytes: imageBytes,
+    format: formatFromMimeType || fallbackFormat,
+  });
+  const md5 = imageProvenance.hashBuffer(imageBytes);
+
+  return Object.freeze({
+    prediction: Object.freeze({
+      id: optionalString(response?.responseId),
+      status: "succeeded",
+      webUrl: null,
+      getUrl: null,
+      providerResponseId: optionalString(response?.responseId),
+    }),
+    output: Object.freeze({
+      path: savedPath,
+      url: null,
+      md5,
+      mimeType: image.mimeType,
+    }),
+  });
+};
+
+const buildGoogleGeminiPlan = ({ resolvedPreset, prompt }) => {
+  const normalizedModel = normalizeGeminiModel(resolvedPreset.model);
+  const body = toGoogleImageRequestBody({
+    resolvedPreset,
+    prompt,
+  });
+
+  return Object.freeze({
+    providerRequest: Object.freeze({
+      api: "generateContent",
+      apiVersion: "v1beta",
+      model: normalizedModel,
+      body,
+    }),
+    executeOne: async ({
+      googleGeminiClient,
+      outputPath,
+      imageOutput,
+      imageProvenance,
+      sleep,
+    }) =>
+      generateOneGoogleGeminiOutput({
+        googleGeminiClient,
+        model: normalizedModel,
+        body,
+        outputPath,
+        fallbackFormat: resolvedPreset.format,
+        imageOutput,
+        imageProvenance,
+        sleep,
+      }),
+  });
+};
+
+const buildProviderPlan = ({ resolvedPreset, prompt }) => {
+  if (resolvedPreset.provider === "replicate") {
+    return buildReplicatePlan({ resolvedPreset, prompt });
+  }
+  if (resolvedPreset.provider === "google-vertex") {
+    return buildGoogleVertexPlan({ resolvedPreset, prompt });
+  }
+  if (resolvedPreset.provider === "google-gemini") {
+    return buildGoogleGeminiPlan({ resolvedPreset, prompt });
+  }
+  throw new Error(`Unsupported provider "${resolvedPreset.provider}"`);
 };
 
 export const createGenerateImageService = ({
   presetService,
   replicateClient,
+  googleVertexClient,
+  googleGeminiClient,
   imageOutput,
   imageProvenance,
   outputLayout,
   runStore,
   sleep,
-  cwd,
   defaultWriteProvenance = true,
 }) => {
   const shouldWriteProvenance = (value) =>
@@ -407,8 +779,7 @@ export const createGenerateImageService = ({
     });
     normalizeProvider(resolvedPreset);
 
-    const modelIdentifier = parseModelIdentifier(resolvedPreset.model);
-    const input = toReplicateInput({
+    const providerPlan = buildProviderPlan({
       resolvedPreset,
       prompt,
     });
@@ -417,24 +788,18 @@ export const createGenerateImageService = ({
       return Object.freeze({
         dryRun: true,
         resolved: toResolvedSummary(resolvedPreset),
-        requestPreview: Object.freeze({
-          modelMode: modelIdentifier.mode,
-          model: resolvedPreset.model,
-          input,
-        }),
+        requestPreview: providerPlan.providerRequest,
         output: Object.freeze({
           path: outputPath,
         }),
       });
     }
 
-    const singleResult = await generateOneOutput({
+    const singleResult = await providerPlan.executeOne({
       replicateClient,
-      modelIdentifier,
-      input,
-      timeoutSeconds: resolvedPreset.timeoutSeconds,
+      googleVertexClient,
+      googleGeminiClient,
       outputPath,
-      format: resolvedPreset.format,
       imageOutput,
       imageProvenance,
       sleep,
@@ -458,19 +823,12 @@ export const createGenerateImageService = ({
         outputPath,
       },
       resolvedPreset,
-      providerRequest: {
-        modelMode: modelIdentifier.mode,
-        model: resolvedPreset.model,
-        input,
-      },
+      providerRequest: providerPlan.providerRequest,
       outputs: [singleResult.output],
       predictions: [singleResult.prediction],
     });
 
-    const dbFilePath = buildDbFilePathFromSingleOutput({
-      outputPath: singleResult.output.path,
-      runStore,
-    });
+    const dbFilePath = runStore.getStorePath();
     const savedRecord = await runStore.appendRun({
       record: runRecord,
       dbFilePath,
@@ -507,8 +865,7 @@ export const createGenerateImageService = ({
     });
     normalizeProvider(resolvedPreset);
 
-    const modelIdentifier = parseModelIdentifier(resolvedPreset.model);
-    const input = toReplicateInput({
+    const providerPlan = buildProviderPlan({
       resolvedPreset,
       prompt,
     });
@@ -525,31 +882,21 @@ export const createGenerateImageService = ({
       return Object.freeze({
         dryRun: true,
         resolved: toResolvedSummary(resolvedPreset),
-        requestPreview: Object.freeze({
-          modelMode: modelIdentifier.mode,
-          model: resolvedPreset.model,
-          input,
-        }),
+        requestPreview: providerPlan.providerRequest,
         runPlan,
       });
     }
 
-    const dbFilePath = buildDbFilePathFromBaseOutputDir({
-      baseOutputDir: runPlan.baseOutputDir,
-      cwd,
-      runStore,
-    });
+    const dbFilePath = runStore.getStorePath();
     const batchId = randomUUID();
     const items = [];
     const recordIds = [];
     for (const plannedOutput of runPlan.outputs) {
-      const one = await generateOneOutput({
+      const one = await providerPlan.executeOne({
         replicateClient,
-        modelIdentifier,
-        input,
-        timeoutSeconds: resolvedPreset.timeoutSeconds,
+        googleVertexClient,
+        googleGeminiClient,
         outputPath: plannedOutput.path,
-        format: resolvedPreset.format,
         imageOutput,
         imageProvenance,
         sleep,
@@ -578,17 +925,14 @@ export const createGenerateImageService = ({
           name: typeof name === "string" && name.trim() !== "" ? name.trim() : null,
         },
         resolvedPreset,
-        providerRequest: {
-          modelMode: modelIdentifier.mode,
-          model: resolvedPreset.model,
-          input,
-        },
+        providerRequest: providerPlan.providerRequest,
         outputs: [
           {
             sequence: plannedOutput.sequence,
             path: one.output.path,
             url: one.output.url,
             md5: one.output.md5,
+            mimeType: one.output.mimeType,
           },
         ],
         predictions: [one.prediction],
