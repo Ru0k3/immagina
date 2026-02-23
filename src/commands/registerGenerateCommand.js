@@ -1,9 +1,10 @@
 export const registerGenerateCommand = ({ program, deps }) => {
   program
     .command("generate")
-    .description("Generate one image from prompt and preset")
+    .description("Generate one image from prompt, model preset, and size preset")
     .requiredOption("-p, --prompt <text>", "Prompt text")
-    .requiredOption("--preset <name>", "Preset name from imagine.presets.yaml")
+    .requiredOption("--model-preset <name>", "Model preset name from imagine.presets.yaml")
+    .requiredOption("--size-preset <name>", "Size preset name from imagine.presets.yaml")
     .requiredOption("-o, --output <file-path>", "Output image file path")
     .option("--dry-run", "Resolve and validate configuration without calling provider")
     .option("--json", "Print machine-readable JSON output")
@@ -11,15 +12,16 @@ export const registerGenerateCommand = ({ program, deps }) => {
       "after",
       `
 Examples:
-  $ imagine generate --prompt "A neon alley at night" --preset default --output ./out/alley.png
-  $ imagine generate --prompt "Minimal poster design" --preset poster-hq --output ./out/poster.png --json
-  $ imagine generate --prompt "A rainy city" --preset photo-fast --output ./out/city.png --dry-run
+  $ imagine generate --prompt "A neon alley at night" --model-preset default --size-preset square --output ./out/alley.png
+  $ imagine generate --prompt "Minimal poster design" --model-preset poster-hq --size-preset portrait --output ./out/poster.png --json
+  $ imagine generate --prompt "A rainy city" --model-preset default --size-preset landscape --output ./out/city.png --dry-run
 `,
     )
     .action(async (options) => {
       const result = await deps.services.generateImage.generate({
         prompt: options.prompt,
-        presetName: options.preset,
+        modelPresetName: options.modelPreset,
+        sizePresetName: options.sizePreset,
         outputPath: options.output,
         dryRun: Boolean(options.dryRun),
       });
@@ -31,7 +33,8 @@ Examples:
 
       if (result.dryRun) {
         console.log("Dry run ok");
-        console.log(`Preset: ${result.resolved.presetName}`);
+        console.log(`Model preset: ${result.resolved.modelPresetName}`);
+        console.log(`Size preset: ${result.resolved.sizePresetName}`);
         console.log(`Provider: ${result.resolved.provider}`);
         console.log(`Model: ${result.resolved.model}`);
         console.log(`Output: ${result.output.path}`);

@@ -31,6 +31,9 @@ const requirePositiveNumber = (value, fieldName) => {
   return numeric;
 };
 
+const optionalString = (value) =>
+  typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+
 const readPresetFile = ({ cwd }) => {
   const filePath = path.resolve(cwd, PRESET_FILE_NAME);
   if (!existsSync(filePath)) {
@@ -45,45 +48,60 @@ const readPresetFile = ({ cwd }) => {
   };
 };
 
-const resolvePresetConfig = ({ parsedConfig, presetName }) => {
+const resolvePresetConfig = ({
+  parsedConfig,
+  modelPresetName,
+  sizePresetName,
+}) => {
   const defaults = asObject(parsedConfig.defaults);
-  const presets = asObject(parsedConfig.presets);
-  const preset = asObject(presets[presetName]);
+  const modelPresets = asObject(parsedConfig.modelPresets);
+  const sizePresets = asObject(parsedConfig.sizePresets);
 
-  if (!presets[presetName]) {
-    throw new Error(`Preset "${presetName}" not found in imagine.presets.yaml`);
+  const modelPreset = asObject(modelPresets[modelPresetName]);
+  if (!modelPresets[modelPresetName]) {
+    throw new Error(`Model preset "${modelPresetName}" not found in imagine.presets.yaml`);
+  }
+
+  const sizePreset = asObject(sizePresets[sizePresetName]);
+  if (!sizePresets[sizePresetName]) {
+    throw new Error(`Size preset "${sizePresetName}" not found in imagine.presets.yaml`);
   }
 
   const mergedInput = {
     ...asObject(defaults.input),
-    ...asObject(preset.input),
+    ...asObject(modelPreset.input),
+    ...asObject(sizePreset.input),
   };
 
   return {
-    presetName,
-    provider: requireString(preset.provider ?? defaults.provider, "provider"),
-    model: requireString(preset.model ?? defaults.model, "model"),
-    imageSize: requireImageSize(preset.imageSize ?? defaults.imageSize),
-    format: requireString(preset.format ?? defaults.format, "format").toLowerCase(),
+    modelPresetName,
+    sizePresetName,
+    provider: requireString(modelPreset.provider ?? defaults.provider, "provider"),
+    model: requireString(modelPreset.model ?? defaults.model, "model"),
+    imageSize: requireImageSize(sizePreset.imageSize ?? defaults.imageSize),
+    format: requireString(
+      modelPreset.format ?? sizePreset.format ?? defaults.format,
+      "format",
+    ).toLowerCase(),
     timeoutSeconds: requirePositiveNumber(
-      preset.timeoutSeconds ?? defaults.timeoutSeconds ?? 120,
+      modelPreset.timeoutSeconds ?? sizePreset.timeoutSeconds ?? defaults.timeoutSeconds ?? 120,
       "timeoutSeconds",
     ),
-    description:
-      typeof preset.description === "string" && preset.description.length > 0
-        ? preset.description
-        : null,
+    modelDescription: optionalString(modelPreset.description),
+    sizeDescription: optionalString(sizePreset.description),
     input: mergedInput,
   };
 };
 
 export const createPresetService = ({ cwd }) => {
-  const getPreset = ({ presetName }) => {
-    const normalizedPresetName = requireString(presetName, "preset");
+  const getPreset = ({ modelPresetName, sizePresetName }) => {
+    const normalizedModelPresetName = requireString(modelPresetName, "modelPreset");
+    const normalizedSizePresetName = requireString(sizePresetName, "sizePreset");
     const { filePath, content } = readPresetFile({ cwd });
     const resolved = resolvePresetConfig({
       parsedConfig: content,
-      presetName: normalizedPresetName,
+      modelPresetName: normalizedModelPresetName,
+      sizePresetName: normalizedSizePresetName,
     });
 
     return Object.freeze({

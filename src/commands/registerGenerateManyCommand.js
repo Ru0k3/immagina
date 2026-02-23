@@ -1,9 +1,10 @@
 export const registerGenerateManyCommand = ({ program, deps }) => {
   program
     .command("generate-many")
-    .description("Generate multiple images from one prompt and preset")
+    .description("Generate multiple images from prompt, model preset, and size preset")
     .requiredOption("-p, --prompt <text>", "Prompt text")
-    .requiredOption("--preset <name>", "Preset name from imagine.presets.yaml")
+    .requiredOption("--model-preset <name>", "Model preset name from imagine.presets.yaml")
+    .requiredOption("--size-preset <name>", "Size preset name from imagine.presets.yaml")
     .requiredOption("-n, --count <number>", "Number of images to generate")
     .option("--out-dir <folder-path>", "Base output folder (default: ./out)", "out")
     .option("--name <text>", "Optional run name used in auto-generated folder/file names")
@@ -13,15 +14,16 @@ export const registerGenerateManyCommand = ({ program, deps }) => {
       "after",
       `
 Examples:
-  $ imagine generate-many --prompt "Classic novel reading app cover art" --preset draft-ultra-cheap --count 10
-  $ imagine generate-many --prompt "Instagram quote cards for Austen" --preset photo-fast --count 6 --out-dir ./out/social
-  $ imagine generate-many --prompt "Retro collage for launch" --preset poster-hq --count 4 --name launch-set --dry-run
+  $ imagine generate-many --prompt "Classic novel reading app cover art" --model-preset draft-ultra-cheap --size-preset square --count 10
+  $ imagine generate-many --prompt "Instagram quote cards for Austen" --model-preset default --size-preset landscape --count 6 --out-dir ./out/social
+  $ imagine generate-many --prompt "Retro collage for launch" --model-preset poster-hq --size-preset portrait --count 4 --name launch-set --dry-run
 `,
     )
     .action(async (options) => {
       const result = await deps.services.generateImage.generateMany({
         prompt: options.prompt,
-        presetName: options.preset,
+        modelPresetName: options.modelPreset,
+        sizePresetName: options.sizePreset,
         count: options.count,
         baseOutputDir: options.outDir,
         name: options.name,
@@ -35,7 +37,8 @@ Examples:
 
       if (result.dryRun) {
         console.log("Dry run ok");
-        console.log(`Preset: ${result.resolved.presetName}`);
+        console.log(`Model preset: ${result.resolved.modelPresetName}`);
+        console.log(`Size preset: ${result.resolved.sizePresetName}`);
         console.log(`Provider: ${result.resolved.provider}`);
         console.log(`Model: ${result.resolved.model}`);
         console.log(`Output run folder: ${result.runPlan.runFolderPath}`);

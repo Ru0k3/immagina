@@ -264,7 +264,8 @@ const waitForCompletion = async ({
 
 const toResolvedSummary = (resolvedPreset) =>
   Object.freeze({
-    presetName: resolvedPreset.presetName,
+    modelPresetName: resolvedPreset.modelPresetName,
+    sizePresetName: resolvedPreset.sizePresetName,
     provider: resolvedPreset.provider,
     model: resolvedPreset.model,
     imageSize: resolvedPreset.imageSize,
@@ -288,7 +289,8 @@ const buildRunRecord = ({
   prompt,
   request,
   resolved: {
-    presetName: resolvedPreset.presetName,
+    modelPresetName: resolvedPreset.modelPresetName,
+    sizePresetName: resolvedPreset.sizePresetName,
     provider: resolvedPreset.provider,
     model: resolvedPreset.model,
     imageSize: resolvedPreset.imageSize,
@@ -374,14 +376,18 @@ export const createGenerateImageService = ({
 }) => {
   const generate = async ({
     prompt,
-    presetName,
+    modelPresetName,
+    sizePresetName,
     outputPath,
     dryRun = false,
   }) => {
     ensureNonEmptyString(prompt, "prompt");
     ensureNonEmptyString(outputPath, "output");
 
-    const resolvedPreset = presetService.getPreset({ presetName });
+    const resolvedPreset = presetService.getPreset({
+      modelPresetName,
+      sizePresetName,
+    });
     normalizeProvider(resolvedPreset);
 
     const modelIdentifier = parseModelIdentifier(resolvedPreset.model);
@@ -420,7 +426,8 @@ export const createGenerateImageService = ({
       command: "generate",
       prompt,
       request: {
-        preset: resolvedPreset.presetName,
+        modelPreset: resolvedPreset.modelPresetName,
+        sizePreset: resolvedPreset.sizePresetName,
         outputPath,
       },
       resolvedPreset,
@@ -449,7 +456,8 @@ export const createGenerateImageService = ({
 
   const generateMany = async ({
     prompt,
-    presetName,
+    modelPresetName,
+    sizePresetName,
     count,
     baseOutputDir = "out",
     name,
@@ -458,7 +466,10 @@ export const createGenerateImageService = ({
     ensureNonEmptyString(prompt, "prompt");
     const total = ensurePositiveInteger(count, "count");
 
-    const resolvedPreset = presetService.getPreset({ presetName });
+    const resolvedPreset = presetService.getPreset({
+      modelPresetName,
+      sizePresetName,
+    });
     normalizeProvider(resolvedPreset);
 
     const modelIdentifier = parseModelIdentifier(resolvedPreset.model);
@@ -507,7 +518,8 @@ export const createGenerateImageService = ({
         command: "generate-many",
         prompt,
         request: {
-          preset: resolvedPreset.presetName,
+          modelPreset: resolvedPreset.modelPresetName,
+          sizePreset: resolvedPreset.sizePresetName,
           count: total,
           sequence: plannedOutput.sequence,
           batchId,

@@ -10,10 +10,10 @@ Base API URL:
 
 Command contract (already decided):
 
-- `imagine generate --prompt <text> --preset <name> --output <file-path>`
+- `imagine generate --prompt <text> --model-preset <name> --size-preset <name> --output <file-path>`
 - Single image output only.
-- Provider/model are resolved from preset config.
-- `--preset` is required (no implicit fallback preset).
+- Provider/model are resolved from model preset config.
+- `--model-preset` and `--size-preset` are both required (no implicit fallback preset).
 
 ## 1. Authentication
 
@@ -139,15 +139,15 @@ For phase 1 (`imagine generate` single image):
 
 1. Accept output if it resolves to exactly one image URL (or one file-like output).
 2. If multiple images are returned, fail with a clear error.
-3. If output shape is unsupported for image extraction, fail with guidance to adjust preset/model.
+3. If output shape is unsupported for image extraction, fail with guidance to adjust model preset/model.
 
 Preset ownership:
 
-- Presets are responsible for picking models/inputs that produce exactly one image.
+- Model/size presets are responsible for picking models/inputs that produce exactly one image.
 
 ## 5. Suggested request flow for `imagine generate`
 
-1. Resolve required preset config and validate `provider=replicate` in phase 1.
+1. Resolve required model preset + size preset and validate `provider=replicate` in phase 1.
 2. Build provider payload from resolved preset config + prompt.
 3. `POST` create prediction with `Prefer: wait=60`.
 4. If status is in-progress, poll `GET /predictions/{id}` until terminal (or timeout).

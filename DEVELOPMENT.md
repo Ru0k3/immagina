@@ -10,7 +10,7 @@ Status: implemented for phase 1 command scope.
 - Replicate is the first and only provider in phase 1
 - Future providers must fit the same `generate` interface
 
-## Non-negotiable implementation constraints (for later build phase)
+## Non-negotiable implementation constraints
 
 - Runtime: Bun/Node.js
 - Language: JavaScript only (no TypeScript)
@@ -18,6 +18,7 @@ Status: implemented for phase 1 command scope.
 - Use pure functions and factory functions
 - CLI framework: Commander.js
 - Split responsibilities across `src/cli.js` and `src/commands/*` for controller wiring, and `src/deps/clients/*` plus `src/deps/services/*` for integrations and business logic
+- `src/deps` should expose services only (clients are internal to services)
 
 ## CLI contract (phase 1)
 
@@ -34,13 +35,15 @@ imagine generate-many [options]
 Required options:
 
 - `--prompt <text>`
-- `--preset <name>`
+- `--model-preset <name>`
+- `--size-preset <name>`
 - `generate`: `--output <file-path>`
 - `generate-many`: `--count <number>`
 
-Preset requirement:
+Preset requirements:
 
-- `--preset` is mandatory.
+- `--model-preset` is mandatory.
+- `--size-preset` is mandatory.
 - No default preset fallback in CLI behavior.
 
 Optional common options:
@@ -53,71 +56,69 @@ Optional common options:
 Generation overrides:
 
 - No generation parameter overrides via CLI in phase 1.
-- All generation config comes from resolved presets/defaults.
+- All generation config comes from resolved model preset + size preset + defaults.
 
 Provider/model selection:
 
-- CLI does not accept provider/model flags in phase 1.
-- Provider and model come from resolved preset config.
+- CLI does not accept provider/model flags directly in phase 1.
+- Provider/model come from resolved model preset config.
 
 ## Preset contract
 
 Presets are the abstraction layer for provider-specific config.
 
-Recommended source file:
+Source file:
 
 - `imagine.presets.yaml`
 
-Preset schema (design):
+Preset schema:
 
 ```yaml
 version: 1
 
 defaults:
-  provider: replicate
-  model: black-forest-labs/flux-schnell
-  imageSize: 1024x1024
   format: png
   timeoutSeconds: 120
 
-presets:
-  # Property name is the preset name.
+modelPresets:
   default:
+    provider: replicate
+    model: black-forest-labs/flux-schnell
     description: Balanced default for website and social assets; approx $0.30 / 100 images.
     input:
-      aspect_ratio: "1:1"
       output_quality: 90
 
-  photo-fast:
-    imageSize: 1152x896
-    description: Fast photoreal iteration for social/web; approx $0.30 / 100 images.
+sizePresets:
+  square:
+    imageSize: 1024x1024
     input:
-      aspect_ratio: "3:2"
+      aspect_ratio: "1:1"
 ```
 
 Preset naming rule:
 
-- Under `presets`, each property key is the preset name (`default`, `photo-fast`, `poster-hq`, etc.).
-- Keep `provider` and `model` as separate properties (do not combine into a single field in presets).
-- Keep `format` in `defaults` unless a preset truly needs an override.
-- Include `imageSize` in defaults and allow per-preset override.
-- Include cost context directly in `description` using explicit unit: `$X.XX / 100 images`.
+- Under `modelPresets`, each property key is the model preset name.
+- Under `sizePresets`, each property key is the size preset name.
+- Keep provider/model in model presets.
+- Keep imageSize in size presets.
+- Keep `format` in `defaults` unless a model preset truly needs an override.
+- Include cost context in model preset `description` using `$X.XX / 100 images`.
 
 ## Resolution rules
 
 For each generation request:
 
-1. Resolve config from defaults + preset
+1. Resolve config from defaults + model preset + size preset
 2. Validate unified contract
 3. Map to provider payload
 4. Apply runtime command inputs (`prompt`, `output`)
 
-Precedence: `preset > defaults`.
+Precedence: `sizePreset > modelPreset > defaults` for overlapping `input` fields.
 
 Provider/model resolution:
 
-- Presets store `provider` and `model` separately.
-- `provider` and `model` are resolved from `preset` over `defaults`.
+- Presets store `provider` and `model` in model presets.
+- `provider` and `model` are resolved from model preset over defaults.
 
 ## Output behavior
 
@@ -144,11 +145,11 @@ Run database:
 - File: `out/imagine.runs.json`.
 - `generate`: append one record per non-dry-run execution.
 - `generate-many`: append one record per completed image so partial progress is persisted.
-- Each record includes original prompt, request params, resolved preset, provider payload, prediction metadata, and output paths.
+- Each record includes original prompt, request params, resolved presets, provider payload, prediction metadata, and output paths.
 
 ## Future-provider compatibility rule
 
-- Keep `generate` command stable.
+- Keep `generate` and `generate-many` command surface stable.
 - Do not add provider-specific top-level flags unless they can be generalized.
 - Provider-specific tuning stays inside preset `input` blocks.
 - Provider routing comes from resolved `provider` and `model` values.

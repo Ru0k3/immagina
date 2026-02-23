@@ -1,6 +1,6 @@
 # imagine
 
-Unified CLI design for AI image generation.
+Unified CLI for AI image generation.
 
 Status: implemented for phase 1 (Replicate provider).
 
@@ -12,33 +12,36 @@ Status: implemented for phase 1 (Replicate provider).
 ## Commands
 
 ```bash
-imagine generate --prompt "<text>" --preset <name> --output <file-path>
+imagine generate --prompt "<text>" --model-preset <name> --size-preset <name> --output <file-path>
 ```
 
 ```bash
-imagine generate-many --prompt "<text>" --preset <name> --count <number>
+imagine generate-many --prompt "<text>" --model-preset <name> --size-preset <name> --count <number>
 ```
 
 Required generation inputs:
 
 - `--prompt`
-- preset (`--preset <name>`) resolves provider/model and other config
+- model preset (`--model-preset <name>`) resolves provider/model and model-side input config
+- size preset (`--size-preset <name>`) resolves image size and size-side input config
 - single image: output target (`--output <file-path>`)
 - multi image: output count (`--count <number>`)
 
-Preset requirement:
+Preset requirements:
 
-- `--preset` is required.
-- No implicit fallback preset is used.
+- `--model-preset` is required.
+- `--size-preset` is required.
+- No implicit fallback preset is used by CLI.
 
 Preset file:
 
 - Use `imagine.presets.yaml`.
-- Preset names are YAML property names under `presets:`.
-- Keep `provider` and `model` as separate fields in presets.
-- Include `imageSize` in presets/defaults.
-- Keep `format: png` in `defaults` (no need to repeat per preset).
-- Include cost in each preset description with explicit unit: `$X.XX / 100 images`.
+- Model presets live under `modelPresets:`.
+- Size presets live under `sizePresets:`.
+- Keep provider/model in model presets.
+- Keep image size in size presets.
+- Keep `format: png` in `defaults` unless a model needs override.
+- Include model cost context in model preset descriptions with unit `$X.XX / 100 images`.
 
 Multi-image output is auto-organized as:
 
@@ -67,14 +70,16 @@ Examples:
 ```bash
 imagine generate \
   --prompt "A film still of a neon-lit rainy alley" \
-  --preset photo-fast \
+  --model-preset default \
+  --size-preset square \
   --output ./out/alley.png
 ```
 
 ```bash
 imagine generate-many \
   --prompt "Instagram assets for a classic book reading app" \
-  --preset draft-ultra-cheap \
+  --model-preset draft-ultra-cheap \
+  --size-preset square \
   --count 10
 ```
 
@@ -102,18 +107,18 @@ node src/cli.js --help
 Dry run (no API call):
 
 ```bash
-node src/cli.js generate --prompt "test prompt" --preset default --output ./out/test.png --dry-run
+node src/cli.js generate --prompt "test prompt" --model-preset default --size-preset square --output ./out/test.png --dry-run
 ```
 
 Batch dry run (no API call):
 
 ```bash
-node src/cli.js generate-many --prompt "test prompt" --preset default --count 3 --dry-run
+node src/cli.js generate-many --prompt "test prompt" --model-preset default --size-preset square --count 3 --dry-run
 ```
 
 Generate image:
 
 ```bash
 export REPLICATE_API_TOKEN="r8_..."
-node src/cli.js generate --prompt "A neon alley at night" --preset default --output ./out/alley.png
+node src/cli.js generate --prompt "A neon alley at night" --model-preset default --size-preset square --output ./out/alley.png
 ```
