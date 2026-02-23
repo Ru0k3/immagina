@@ -1,4 +1,6 @@
 import { createReplicateClient } from "./clients/createReplicateClient.js";
+import { createGoogleVertexClient } from "./clients/createGoogleVertexClient.js";
+import { createGoogleGeminiClient } from "./clients/createGoogleGeminiClient.js";
 import { createGenerateImageService } from "./services/createGenerateImageService.js";
 import { createImageOutputService } from "./services/createImageOutputService.js";
 import { createImageProvenanceService } from "./services/createImageProvenanceService.js";
@@ -21,6 +23,14 @@ export const createDeps = ({ cwd, env, fetchImpl }) => {
     apiToken: env.IMMAGINA_REPLICATE_API_TOKEN,
     fetchImpl,
   });
+  const googleVertexClient = createGoogleVertexClient({
+    apiKey: env.IMMAGINA_VERTEX_API_KEY,
+    fetchImpl,
+  });
+  const googleGeminiClient = createGoogleGeminiClient({
+    apiKey: env.IMMAGINA_GEMINI_API_KEY,
+    fetchImpl,
+  });
   const imageOutput = createImageOutputService({ cwd });
   const imageProvenance = createImageProvenanceService({
     cwd,
@@ -28,16 +38,20 @@ export const createDeps = ({ cwd, env, fetchImpl }) => {
     homeDir: env.HOME,
   });
   const outputLayout = createOutputLayoutService({ cwd });
-  const runStore = createRunStoreService({ cwd });
+  const runStore = createRunStoreService({
+    cwd,
+    homeDir: env.HOME,
+  });
   const generateImage = createGenerateImageService({
     presetService,
     replicateClient,
+    googleVertexClient,
+    googleGeminiClient,
     imageOutput,
     imageProvenance,
     outputLayout,
     runStore,
     sleep,
-    cwd,
     defaultWriteProvenance: !isTruthy(env.IMMAGINA_DISABLE_PROVENANCE),
   });
 

@@ -8,8 +8,10 @@ import { createRunStoreService } from "../src/deps/services/createRunStoreServic
 const makeSandbox = async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "immagina-run-store-test-"));
   const cwd = path.join(root, "cwd");
+  const home = path.join(root, "home");
   await mkdir(cwd, { recursive: true });
-  return { cwd };
+  await mkdir(home, { recursive: true });
+  return { cwd, home };
 };
 
 test("appendRun migrates legacy array-shaped run DB", async () => {
@@ -73,4 +75,26 @@ test("appendRun migrates legacy object.items run DB", async () => {
   assert.equal(content.runs.length, 2);
   assert.equal(content.runs[0].id, "legacy-item");
   assert.equal(content.runs[1].id, "new-2");
+});
+
+test("appendRun uses global default path under home directory", async () => {
+  const { cwd, home } = await makeSandbox();
+  const service = createRunStoreService({
+    cwd,
+    homeDir: home,
+  });
+
+  await service.appendRun({
+    record: {
+      id: "global-1",
+      createdAt: "2026-01-03T00:00:00.000Z",
+      command: "generate",
+    },
+  });
+
+  const dbPath = path.join(home, ".immagina", "immagina.runs.json");
+  const content = JSON.parse(await readFile(dbPath, "utf8"));
+  assert.equal(content.version, 1);
+  assert.equal(content.runs.length, 1);
+  assert.equal(content.runs[0].id, "global-1");
 });

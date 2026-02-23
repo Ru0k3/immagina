@@ -2,11 +2,11 @@
 
 Unified CLI for AI image generation.
 
-Status: implemented for phase 1 (Replicate provider).
+Status: implemented for Replicate, Google Vertex, and Google Gemini providers.
 
 ## Scope
 
-- First provider: Replicate only
+- Implemented providers: `replicate`, `google-vertex`, `google-gemini`
 - Future providers: add more direct providers behind the same CLI interface
 
 ## Commands
@@ -107,8 +107,8 @@ Where:
 
 Run metadata database:
 
-- `generate`: `<output-folder>/immagina.runs.json` (same folder as `--output`)
-- `generate-many`: `<out-dir>/immagina.runs.json`
+- File: `~/.immagina/immagina.runs.json`
+- Global store shared by both `generate` and `generate-many`
 - `generate`: appends one record per non-dry-run execution
 - `generate-many`: appends one record per successfully generated image (updated incrementally during the batch)
 
@@ -218,6 +218,20 @@ Generate image:
 ```bash
 export IMMAGINA_REPLICATE_API_TOKEN="r8_..."
 node src/cli.js generate --prompt "A neon alley at night" --model-preset replicate-flux-schnell --size-preset square --output ./out/alley.png
+```
+
+Generate image with Google Vertex:
+
+```bash
+export IMMAGINA_VERTEX_API_KEY="your-google-api-key"
+node src/cli.js generate --prompt "A neon alley at night" --model-preset google-vertex-gemini-2-5-flash-image --size-preset square --output ./out/alley.png
+```
+
+Generate image with Gemini API (AI Studio key):
+
+```bash
+export IMMAGINA_GEMINI_API_KEY="your-ai-studio-api-key"
+node src/cli.js generate --prompt "A neon alley at night" --model-preset google-gemini-gemini-2-5-flash-image --size-preset square --output ./out/alley.png
 ```
 
 Disable provenance for one run:

@@ -164,8 +164,8 @@ Rules:
 
 Run database:
 
-- `generate`: `<output-folder>/immagina.runs.json`.
-- `generate-many`: `<out-dir>/immagina.runs.json`.
+- File: `~/.immagina/immagina.runs.json` (global store).
+- Shared by `generate` and `generate-many`.
 - `generate`: append one record per non-dry-run execution.
 - `generate-many`: append one record per completed image so partial progress is persisted.
 - Each record includes original prompt, request params, resolved presets, provider payload, prediction metadata, and output paths.

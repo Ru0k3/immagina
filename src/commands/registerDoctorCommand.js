@@ -54,8 +54,8 @@ export const registerDoctorCommand = ({ program, deps }) => {
         });
       }
 
-      const token = process.env.IMMAGINA_REPLICATE_API_TOKEN;
-      if (typeof token === "string" && token.trim() !== "") {
+      const replicateToken = process.env.IMMAGINA_REPLICATE_API_TOKEN;
+      if (typeof replicateToken === "string" && replicateToken.trim() !== "") {
         checks.push({
           id: "replicate-token",
           status: STATUS.PASS,
@@ -65,7 +65,37 @@ export const registerDoctorCommand = ({ program, deps }) => {
         checks.push({
           id: "replicate-token",
           status: STATUS.WARN,
-          message: "IMMAGINA_REPLICATE_API_TOKEN is not set (generation calls will fail)",
+          message: "IMMAGINA_REPLICATE_API_TOKEN is not set (replicate generation calls will fail)",
+        });
+      }
+
+      const vertexApiKey = process.env.IMMAGINA_VERTEX_API_KEY;
+      if (typeof vertexApiKey === "string" && vertexApiKey.trim() !== "") {
+        checks.push({
+          id: "vertex-api-key",
+          status: STATUS.PASS,
+          message: "IMMAGINA_VERTEX_API_KEY is set",
+        });
+      } else {
+        checks.push({
+          id: "vertex-api-key",
+          status: STATUS.WARN,
+          message: "IMMAGINA_VERTEX_API_KEY is not set (google-vertex generation calls will fail)",
+        });
+      }
+
+      const geminiApiKey = process.env.IMMAGINA_GEMINI_API_KEY;
+      if (typeof geminiApiKey === "string" && geminiApiKey.trim() !== "") {
+        checks.push({
+          id: "gemini-api-key",
+          status: STATUS.PASS,
+          message: "IMMAGINA_GEMINI_API_KEY is set",
+        });
+      } else {
+        checks.push({
+          id: "gemini-api-key",
+          status: STATUS.WARN,
+          message: "IMMAGINA_GEMINI_API_KEY is not set (google-gemini generation calls will fail)",
         });
       }
 
