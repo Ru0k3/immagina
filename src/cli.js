@@ -12,6 +12,9 @@ const readVersion = () => {
   return packageJson.version || "0.0.0";
 };
 
+const wantsJsonErrorOutput = (argv) =>
+  Array.isArray(argv) && argv.some((token) => token === "--json");
+
 export const run = async ({
   argv = process.argv,
   cwd = process.cwd(),
@@ -27,7 +30,18 @@ export const run = async ({
     await program.parseAsync(argv);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    logError(message);
+    if (wantsJsonErrorOutput(argv)) {
+      const payload = {
+        ok: false,
+        error: {
+          message,
+          name: error instanceof Error ? error.name : "Error",
+        },
+      };
+      logError(JSON.stringify(payload, null, 2));
+    } else {
+      logError(message);
+    }
     exit(1);
   }
 };

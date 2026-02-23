@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import path from "node:path";
 
 const MODEL_OWNER_NAME_PATTERN = /^[^/\s:]+\/[^/\s:]+$/;
 const VERSION_ID_PATTERN = /^[a-f0-9]{64}$/i;
@@ -304,6 +305,12 @@ const buildRunRecord = ({
   predictions,
 });
 
+const buildDbFilePathFromSingleOutput = ({ outputPath, runStore }) =>
+  path.join(path.dirname(outputPath), runStore.getDefaultDbFileName());
+
+const buildDbFilePathFromBaseOutputDir = ({ baseOutputDir, cwd, runStore }) =>
+  path.join(path.resolve(cwd, baseOutputDir), runStore.getDefaultDbFileName());
+
 const normalizeProvider = (resolvedPreset) => {
   if (resolvedPreset.provider !== "replicate") {
     throw new Error(`Unsupported provider "${resolvedPreset.provider}". Phase 1 supports only "replicate".`);
@@ -318,6 +325,7 @@ const generateOneOutput = async ({
   outputPath,
   format,
   imageOutput,
+  imageProvenance,
   sleep,
 }) => {
   const createdPrediction = await createPrediction({
@@ -346,6 +354,7 @@ const generateOneOutput = async ({
     sleep,
     operation: () => replicateClient.downloadFile({ url: outputUrl }),
   });
+  const md5 = imageProvenance.hashBuffer(imageBytes);
   const savedPath = await imageOutput.writeImageBuffer({
     outputPath,
     bytes: imageBytes,
@@ -362,6 +371,7 @@ const generateOneOutput = async ({
     output: Object.freeze({
       path: savedPath,
       url: outputUrl,
+      md5,
     }),
   });
 };
@@ -370,15 +380,22 @@ export const createGenerateImageService = ({
   presetService,
   replicateClient,
   imageOutput,
+  imageProvenance,
   outputLayout,
   runStore,
   sleep,
+  cwd,
+  defaultWriteProvenance = true,
 }) => {
+  const shouldWriteProvenance = (value) =>
+    Boolean(defaultWriteProvenance) && value !== false;
+
   const generate = async ({
     prompt,
     modelPresetName,
     sizePresetName,
     outputPath,
+    writeProvenance = true,
     dryRun = false,
   }) => {
     ensureNonEmptyString(prompt, "prompt");
@@ -419,8 +436,18 @@ export const createGenerateImageService = ({
       outputPath,
       format: resolvedPreset.format,
       imageOutput,
+      imageProvenance,
       sleep,
     });
+    if (shouldWriteProvenance(writeProvenance)) {
+      await imageProvenance.upsertRecord({
+        md5: singleResult.output.md5,
+        provider: resolvedPreset.provider,
+        model: resolvedPreset.model,
+        imageSize: resolvedPreset.imageSize,
+        prompt,
+      });
+    }
 
     const runRecord = buildRunRecord({
       command: "generate",
@@ -440,13 +467,20 @@ export const createGenerateImageService = ({
       predictions: [singleResult.prediction],
     });
 
-    const savedRecord = await runStore.appendRun({ record: runRecord });
+    const dbFilePath = buildDbFilePathFromSingleOutput({
+      outputPath: singleResult.output.path,
+      runStore,
+    });
+    const savedRecord = await runStore.appendRun({
+      record: runRecord,
+      dbFilePath,
+    });
 
     return Object.freeze({
       dryRun: false,
       run: Object.freeze({
         id: savedRecord.id,
-        dbPath: runStore.getFilePath(),
+        dbPath: dbFilePath,
       }),
       resolved: toResolvedSummary(resolvedPreset),
       prediction: singleResult.prediction,
@@ -459,8 +493,9 @@ export const createGenerateImageService = ({
     modelPresetName,
     sizePresetName,
     count,
-    baseOutputDir = "out",
+    baseOutputDir,
     name,
+    writeProvenance = true,
     dryRun = false,
   }) => {
     ensureNonEmptyString(prompt, "prompt");
@@ -499,6 +534,11 @@ export const createGenerateImageService = ({
       });
     }
 
+    const dbFilePath = buildDbFilePathFromBaseOutputDir({
+      baseOutputDir: runPlan.baseOutputDir,
+      cwd,
+      runStore,
+    });
     const batchId = randomUUID();
     const items = [];
     const recordIds = [];
@@ -511,8 +551,18 @@ export const createGenerateImageService = ({
         outputPath: plannedOutput.path,
         format: resolvedPreset.format,
         imageOutput,
+        imageProvenance,
         sleep,
       });
+      if (shouldWriteProvenance(writeProvenance)) {
+        await imageProvenance.upsertRecord({
+          md5: one.output.md5,
+          provider: resolvedPreset.provider,
+          model: resolvedPreset.model,
+          imageSize: resolvedPreset.imageSize,
+          prompt,
+        });
+      }
 
       const perImageRecord = buildRunRecord({
         command: "generate-many",
@@ -538,11 +588,15 @@ export const createGenerateImageService = ({
             sequence: plannedOutput.sequence,
             path: one.output.path,
             url: one.output.url,
+            md5: one.output.md5,
           },
         ],
         predictions: [one.prediction],
       });
-      const savedRecord = await runStore.appendRun({ record: perImageRecord });
+      const savedRecord = await runStore.appendRun({
+        record: perImageRecord,
+        dbFilePath,
+      });
       recordIds.push(savedRecord.id);
 
       items.push(
@@ -560,7 +614,7 @@ export const createGenerateImageService = ({
       run: Object.freeze({
         batchId,
         recordIds: Object.freeze(recordIds),
-        dbPath: runStore.getFilePath(),
+        dbPath: dbFilePath,
         dateSegment: runPlan.dateSegment,
         runFolderName: runPlan.runFolderName,
         runFolderPath: runPlan.runFolderPath,

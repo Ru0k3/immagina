@@ -32,6 +32,18 @@ imagine generate [options]
 imagine generate-many [options]
 ```
 
+```bash
+imagine trace <file-path>
+```
+
+```bash
+imagine doctor [--json]
+```
+
+```bash
+imagine completion <bash|zsh|fish>
+```
+
 Required options:
 
 - `--prompt <text>`
@@ -39,6 +51,7 @@ Required options:
 - `--size-preset <name>`
 - `generate`: `--output <file-path>`
 - `generate-many`: `--count <number>`
+- `generate-many`: `--out-dir <folder-path>`
 
 Preset requirements:
 
@@ -50,7 +63,7 @@ Optional common options:
 
 - `--dry-run` validate/resolve config without calling provider
 - `--json` print machine-readable output
-- `--out-dir <folder-path>` base output folder (default `out`, `generate-many` only)
+- `--no-provenance` skip writing prompt/provider/model/size metadata
 - `--name <text>` optional run name for folder/file slug (`generate-many` only)
 
 Generation overrides:
@@ -142,10 +155,30 @@ Rules:
 
 Run database:
 
-- File: `out/imagine.runs.json`.
+- `generate`: `<output-folder>/imagine.runs.json`.
+- `generate-many`: `<out-dir>/imagine.runs.json`.
 - `generate`: append one record per non-dry-run execution.
 - `generate-many`: append one record per completed image so partial progress is persisted.
 - Each record includes original prompt, request params, resolved presets, provider payload, prediction metadata, and output paths.
+
+Image provenance database:
+
+- File: `~/.imagine/provenance.json`.
+- Stored fields per record: `md5`, `provider`, `model`, `imageSize`, `prompt`.
+- `trace` computes file MD5 and returns the stored generation inputs.
+- Writes are lock-protected and atomic (`rename`-based swap).
+- Retention keeps last `IMAGINE_PROVENANCE_MAX_RECORDS` records (default `10000`).
+- Global opt-out: `IMAGINE_DISABLE_PROVENANCE=1`.
+
+Schema migration strategy:
+
+- Provenance store accepts legacy shapes (`records`, `entries`, or raw array) and rewrites to `version: 1`.
+- Run DB accepts legacy shapes (`runs`, `items`, or raw array) and rewrites to `version: 1`.
+
+CLI error contract:
+
+- Normal mode: plain text error and exit code `1`.
+- `--json` mode: JSON error object on stderr and exit code `1`.
 
 ## Future-provider compatibility rule
 

@@ -6,6 +6,7 @@ export const registerGenerateCommand = ({ program, deps }) => {
     .requiredOption("--model-preset <name>", "Model preset name from imagine.presets.yaml")
     .requiredOption("--size-preset <name>", "Size preset name from imagine.presets.yaml")
     .requiredOption("-o, --output <file-path>", "Output image file path")
+    .option("--no-provenance", "Do not write prompt/provider/model/size metadata to ~/.imagine/provenance.json")
     .option("--dry-run", "Resolve and validate configuration without calling provider")
     .option("--json", "Print machine-readable JSON output")
     .addHelpText(
@@ -23,6 +24,7 @@ Examples:
         modelPresetName: options.modelPreset,
         sizePresetName: options.sizePreset,
         outputPath: options.output,
+        writeProvenance: options.provenance,
         dryRun: Boolean(options.dryRun),
       });
 

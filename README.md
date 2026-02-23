@@ -16,7 +16,19 @@ imagine generate --prompt "<text>" --model-preset <name> --size-preset <name> --
 ```
 
 ```bash
-imagine generate-many --prompt "<text>" --model-preset <name> --size-preset <name> --count <number>
+imagine generate-many --prompt "<text>" --model-preset <name> --size-preset <name> --count <number> --out-dir <folder-path>
+```
+
+```bash
+imagine trace <file-path>
+```
+
+```bash
+imagine doctor [--json]
+```
+
+```bash
+imagine completion <bash|zsh|fish>
 ```
 
 Required generation inputs:
@@ -26,6 +38,8 @@ Required generation inputs:
 - size preset (`--size-preset <name>`) resolves image size and size-side input config
 - single image: output target (`--output <file-path>`)
 - multi image: output count (`--count <number>`)
+- multi image: output folder (`--out-dir <folder-path>`)
+- provenance opt-out: `--no-provenance`
 
 Preset requirements:
 
@@ -57,9 +71,19 @@ Where:
 
 Run metadata database:
 
-- File: `out/imagine.runs.json`
+- `generate`: `<output-folder>/imagine.runs.json` (same folder as `--output`)
+- `generate-many`: `<out-dir>/imagine.runs.json`
 - `generate`: appends one record per non-dry-run execution
 - `generate-many`: appends one record per successfully generated image (updated incrementally during the batch)
+
+Image provenance database:
+
+- File: `~/.imagine/provenance.json`
+- Stored fields per image: `md5`, `provider`, `model`, `imageSize`, `prompt`
+- `imagine trace <file-path>` resolves file MD5 and returns matching metadata
+- Writes are atomic and lock-protected for concurrent CLI runs
+- Retention is capped by `IMAGINE_PROVENANCE_MAX_RECORDS` (default: `10000`)
+- Set `IMAGINE_DISABLE_PROVENANCE=1` to disable writes globally
 
 Rate limits:
 
@@ -80,7 +104,16 @@ imagine generate-many \
   --prompt "Instagram assets for a classic book reading app" \
   --model-preset draft-ultra-cheap \
   --size-preset square \
-  --count 10
+  --count 10 \
+  --out-dir ./out/social
+```
+
+```bash
+imagine trace ./out/social/20260223/0001-launch/launch-001.png
+```
+
+```bash
+imagine doctor --json
 ```
 
 ## Interface stability rule
@@ -98,6 +131,30 @@ Install dependencies:
 bun install
 ```
 
+Global install:
+
+```bash
+npm install -g imagine
+```
+
+```bash
+bun add -g imagine
+```
+
+Shell completion:
+
+```bash
+imagine completion zsh > ~/.zsh/completions/_imagine
+```
+
+```bash
+imagine completion bash > ~/.local/share/bash-completion/completions/imagine
+```
+
+```bash
+imagine completion fish > ~/.config/fish/completions/imagine.fish
+```
+
 Run help:
 
 ```bash
@@ -113,7 +170,7 @@ node src/cli.js generate --prompt "test prompt" --model-preset default --size-pr
 Batch dry run (no API call):
 
 ```bash
-node src/cli.js generate-many --prompt "test prompt" --model-preset default --size-preset square --count 3 --dry-run
+node src/cli.js generate-many --prompt "test prompt" --model-preset default --size-preset square --count 3 --out-dir ./out/test-run --dry-run
 ```
 
 Generate image:
@@ -121,4 +178,10 @@ Generate image:
 ```bash
 export REPLICATE_API_TOKEN="r8_..."
 node src/cli.js generate --prompt "A neon alley at night" --model-preset default --size-preset square --output ./out/alley.png
+```
+
+Disable provenance for one run:
+
+```bash
+node src/cli.js generate --prompt "A neon alley at night" --model-preset default --size-preset square --output ./out/alley.png --no-provenance
 ```

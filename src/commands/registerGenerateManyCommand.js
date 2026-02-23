@@ -6,17 +6,18 @@ export const registerGenerateManyCommand = ({ program, deps }) => {
     .requiredOption("--model-preset <name>", "Model preset name from imagine.presets.yaml")
     .requiredOption("--size-preset <name>", "Size preset name from imagine.presets.yaml")
     .requiredOption("-n, --count <number>", "Number of images to generate")
-    .option("--out-dir <folder-path>", "Base output folder (default: ./out)", "out")
+    .requiredOption("--out-dir <folder-path>", "Base output folder")
     .option("--name <text>", "Optional run name used in auto-generated folder/file names")
+    .option("--no-provenance", "Do not write prompt/provider/model/size metadata to ~/.imagine/provenance.json")
     .option("--dry-run", "Resolve and validate configuration without calling provider")
     .option("--json", "Print machine-readable JSON output")
     .addHelpText(
       "after",
       `
 Examples:
-  $ imagine generate-many --prompt "Classic novel reading app cover art" --model-preset draft-ultra-cheap --size-preset square --count 10
+  $ imagine generate-many --prompt "Classic novel reading app cover art" --model-preset draft-ultra-cheap --size-preset square --count 10 --out-dir ./out/social
   $ imagine generate-many --prompt "Instagram quote cards for Austen" --model-preset default --size-preset landscape --count 6 --out-dir ./out/social
-  $ imagine generate-many --prompt "Retro collage for launch" --model-preset poster-hq --size-preset portrait --count 4 --name launch-set --dry-run
+  $ imagine generate-many --prompt "Retro collage for launch" --model-preset poster-hq --size-preset portrait --count 4 --out-dir ./out/launch --name launch-set --dry-run
 `,
     )
     .action(async (options) => {
@@ -27,6 +28,7 @@ Examples:
         count: options.count,
         baseOutputDir: options.outDir,
         name: options.name,
+        writeProvenance: options.provenance,
         dryRun: Boolean(options.dryRun),
       });
 

@@ -3,7 +3,6 @@ import { readdir } from "node:fs/promises";
 import path from "node:path";
 
 const DATE_SEGMENT_LENGTH = 8;
-const DEFAULT_BASE_OUTPUT_DIR = "out";
 
 const ensurePositiveInteger = (value, fieldName) => {
   const numeric = Number(value);
@@ -83,7 +82,7 @@ const findNextRunIndex = async ({ dateFolderPath }) => {
 
 const normalizeBaseOutputDir = (value) => {
   if (typeof value !== "string" || value.trim() === "") {
-    return DEFAULT_BASE_OUTPUT_DIR;
+    throw new Error("out-dir is required");
   }
   return value.trim();
 };

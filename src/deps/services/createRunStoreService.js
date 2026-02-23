@@ -1,15 +1,43 @@
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const DB_FILE_NAME = "imagine.runs.json";
-const DB_FOLDER_NAME = "out";
 const DB_VERSION = 1;
 
 const asObject = (value) =>
   value && typeof value === "object" && !Array.isArray(value) ? value : {};
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
+
+const migrateDatabaseShape = (value) => {
+  if (Array.isArray(value)) {
+    return {
+      version: DB_VERSION,
+      runs: value,
+    };
+  }
+
+  const data = asObject(value);
+  if (Array.isArray(data.runs)) {
+    return {
+      version: Number(data.version) || DB_VERSION,
+      runs: data.runs,
+    };
+  }
+
+  if (Array.isArray(data.items)) {
+    return {
+      version: DB_VERSION,
+      runs: data.items,
+    };
+  }
+
+  return {
+    version: Number(data.version) || DB_VERSION,
+    runs: [],
+  };
+};
 
 const readDatabase = ({ filePath }) => {
   if (!existsSync(filePath)) {
@@ -34,11 +62,17 @@ const readDatabase = ({ filePath }) => {
     throw new Error(`Invalid JSON in run database: ${filePath}`);
   }
 
-  const data = asObject(parsed);
+  const data = migrateDatabaseShape(parsed);
   return {
     version: Number(data.version) || DB_VERSION,
     runs: asArray(data.runs),
   };
+};
+
+const writeJsonAtomically = async ({ filePath, payload }) => {
+  const tempPath = `${filePath}.tmp-${process.pid}-${Date.now()}`;
+  await writeFile(tempPath, payload, "utf8");
+  await rename(tempPath, filePath);
 };
 
 const normalizeRecord = ({ record }) => {
@@ -60,25 +94,34 @@ const normalizeRecord = ({ record }) => {
 };
 
 export const createRunStoreService = ({ cwd }) => {
-  const filePath = path.resolve(cwd, DB_FOLDER_NAME, DB_FILE_NAME);
+  const toDbFilePath = ({ dbFilePath }) => {
+    if (typeof dbFilePath !== "string" || dbFilePath.trim() === "") {
+      throw new Error("dbFilePath is required");
+    }
+    return path.resolve(cwd, dbFilePath);
+  };
 
-  const appendRun = async ({ record }) => {
+  const appendRun = async ({ record, dbFilePath }) => {
+    const filePath = toDbFilePath({ dbFilePath });
     const normalizedRecord = normalizeRecord({ record });
     const current = readDatabase({ filePath });
     const next = {
-      version: current.version || DB_VERSION,
+      version: DB_VERSION,
       runs: [...current.runs, normalizedRecord],
     };
 
     await mkdir(path.dirname(filePath), { recursive: true });
-    await writeFile(filePath, `${JSON.stringify(next, null, 2)}\n`, "utf8");
+    await writeJsonAtomically({
+      filePath,
+      payload: `${JSON.stringify(next, null, 2)}\n`,
+    });
     return normalizedRecord;
   };
 
-  const getFilePath = () => filePath;
+  const getDefaultDbFileName = () => DB_FILE_NAME;
 
   return Object.freeze({
     appendRun,
-    getFilePath,
+    getDefaultDbFileName,
   });
 };

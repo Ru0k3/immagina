@@ -1,6 +1,9 @@
 import { Command } from "commander";
+import { registerCompletionCommand } from "./registerCompletionCommand.js";
+import { registerDoctorCommand } from "./registerDoctorCommand.js";
 import { registerGenerateCommand } from "./registerGenerateCommand.js";
 import { registerGenerateManyCommand } from "./registerGenerateManyCommand.js";
+import { registerTraceCommand } from "./registerTraceCommand.js";
 
 export const createProgram = ({ version, deps }) => {
   const program = new Command();
@@ -12,6 +15,9 @@ export const createProgram = ({ version, deps }) => {
 
   registerGenerateCommand({ program, deps });
   registerGenerateManyCommand({ program, deps });
+  registerTraceCommand({ program, deps });
+  registerDoctorCommand({ program, deps });
+  registerCompletionCommand({ program, deps });
 
   return program;
 };
