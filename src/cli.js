@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { fileURLToPath } from "node:url";
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { createProgram } from "./commands/createProgram.js";
 import { createDeps } from "./deps/createDeps.js";
 
@@ -46,7 +46,20 @@ export const run = async ({
   }
 };
 
-const isDirectExecution = process.argv[1] === fileURLToPath(import.meta.url);
-if (isDirectExecution) {
+const isDirectExecution = () => {
+  const argvPath = process.argv[1];
+  if (typeof argvPath !== "string" || argvPath.trim() === "") {
+    return false;
+  }
+
+  const modulePath = fileURLToPath(import.meta.url);
+  try {
+    return realpathSync(argvPath) === realpathSync(modulePath);
+  } catch {
+    return argvPath === modulePath;
+  }
+};
+
+if (isDirectExecution()) {
   run();
 }

@@ -16,8 +16,6 @@ Generate one image:
 ```bash
 immagina generate \
   --prompt "<text>" \
-  --model-preset <name> \
-  --size-preset <name> \
   --output <file-path>
 ```
 
@@ -26,8 +24,6 @@ Generate multiple images:
 ```bash
 immagina generate-many \
   --prompt "<text>" \
-  --model-preset <name> \
-  --size-preset <name> \
   --count <number> \
   --out-dir <folder-path>
 ```
@@ -65,8 +61,6 @@ immagina completion <bash|zsh|fish>
 Required generation inputs:
 
 - `--prompt`
-- model preset (`--model-preset <name>`) resolves provider/model and model-side input config
-- size preset (`--size-preset <name>`) resolves image size and size-side input config
 - single image: output target (`--output <file-path>`)
 - multi image: output count (`--count <number>`)
 - multi image: output folder (`--out-dir <folder-path>`)
@@ -74,9 +68,9 @@ Required generation inputs:
 
 Preset requirements:
 
-- `--model-preset` is required.
-- `--size-preset` is required.
-- No implicit fallback preset is used by CLI.
+- `--model-preset` is optional if `defaults.modelPreset` exists in `immagina.presets.yaml`.
+- `--size-preset` is optional if `defaults.sizePreset` exists in `immagina.presets.yaml`.
+- CLI value wins over file default when both are provided.
 
 Preset discovery:
 
@@ -88,6 +82,7 @@ Preset file:
 - Use `immagina.presets.yaml`.
 - Model presets live under `modelPresets:`.
 - Size presets live under `sizePresets:`.
+- Optional command defaults can be defined as `defaults.modelPreset` and `defaults.sizePreset`.
 - Keep provider/model in model presets.
 - Keep image size in size presets.
 - Keep `format: png` in `defaults` unless a model needs override.
@@ -207,10 +202,18 @@ Dry run (no API call):
 node src/cli.js generate --prompt "test prompt" --model-preset replicate-flux-schnell --size-preset square --output ./out/test.png --dry-run
 ```
 
+```bash
+node src/cli.js generate --prompt "test prompt" --output ./out/test.png --dry-run
+```
+
 Batch dry run (no API call):
 
 ```bash
 node src/cli.js generate-many --prompt "test prompt" --model-preset replicate-flux-schnell --size-preset square --count 3 --out-dir ./out/test-run --dry-run
+```
+
+```bash
+node src/cli.js generate-many --prompt "test prompt" --count 3 --out-dir ./out/test-run --dry-run
 ```
 
 Generate image:
