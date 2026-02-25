@@ -48,6 +48,22 @@ const readPresetFile = ({ cwd }) => {
   };
 };
 
+const resolvePresetName = ({ value, defaults, fieldName, defaultFieldName, cliFlag }) => {
+  const fromOption = optionalString(value);
+  if (fromOption) {
+    return fromOption;
+  }
+
+  const fromDefaults = optionalString(defaults[defaultFieldName]);
+  if (fromDefaults) {
+    return fromDefaults;
+  }
+
+  throw new Error(
+    `${fieldName} is required. Pass --${cliFlag} or set defaults.${defaultFieldName} in ${PRESET_FILE_NAME}`,
+  );
+};
+
 const resolvePresetConfig = ({
   parsedConfig,
   modelPresetName,
@@ -57,14 +73,29 @@ const resolvePresetConfig = ({
   const modelPresets = asObject(parsedConfig.modelPresets);
   const sizePresets = asObject(parsedConfig.sizePresets);
 
-  const modelPreset = asObject(modelPresets[modelPresetName]);
-  if (!modelPresets[modelPresetName]) {
-    throw new Error(`Model preset "${modelPresetName}" not found in immagina.presets.yaml`);
+  const resolvedModelPresetName = resolvePresetName({
+    value: modelPresetName,
+    defaults,
+    fieldName: "modelPreset",
+    defaultFieldName: "modelPreset",
+    cliFlag: "model-preset",
+  });
+  const resolvedSizePresetName = resolvePresetName({
+    value: sizePresetName,
+    defaults,
+    fieldName: "sizePreset",
+    defaultFieldName: "sizePreset",
+    cliFlag: "size-preset",
+  });
+
+  const modelPreset = asObject(modelPresets[resolvedModelPresetName]);
+  if (!modelPresets[resolvedModelPresetName]) {
+    throw new Error(`Model preset "${resolvedModelPresetName}" not found in immagina.presets.yaml`);
   }
 
-  const sizePreset = asObject(sizePresets[sizePresetName]);
-  if (!sizePresets[sizePresetName]) {
-    throw new Error(`Size preset "${sizePresetName}" not found in immagina.presets.yaml`);
+  const sizePreset = asObject(sizePresets[resolvedSizePresetName]);
+  if (!sizePresets[resolvedSizePresetName]) {
+    throw new Error(`Size preset "${resolvedSizePresetName}" not found in immagina.presets.yaml`);
   }
 
   const mergedInput = {
@@ -74,8 +105,8 @@ const resolvePresetConfig = ({
   };
 
   return {
-    modelPresetName,
-    sizePresetName,
+    modelPresetName: resolvedModelPresetName,
+    sizePresetName: resolvedSizePresetName,
     provider: requireString(modelPreset.provider ?? defaults.provider, "provider"),
     model: requireString(modelPreset.model ?? defaults.model, "model"),
     imageSize: requireImageSize(sizePreset.imageSize ?? defaults.imageSize),
@@ -94,6 +125,7 @@ const resolvePresetConfig = ({
 };
 
 const listPresetConfig = ({ parsedConfig }) => {
+  const defaults = asObject(parsedConfig.defaults);
   const modelPresets = asObject(parsedConfig.modelPresets);
   const sizePresets = asObject(parsedConfig.sizePresets);
 
@@ -117,6 +149,8 @@ const listPresetConfig = ({ parsedConfig }) => {
   });
 
   return Object.freeze({
+    defaultModelPresetName: optionalString(defaults.modelPreset),
+    defaultSizePresetName: optionalString(defaults.sizePreset),
     modelPresets: Object.freeze(modelItems),
     sizePresets: Object.freeze(sizeItems),
   });
@@ -149,13 +183,11 @@ const getPresetByName = ({ parsedConfig, kind, name }) => {
 
 export const createPresetService = ({ cwd }) => {
   const getPreset = ({ modelPresetName, sizePresetName }) => {
-    const normalizedModelPresetName = requireString(modelPresetName, "modelPreset");
-    const normalizedSizePresetName = requireString(sizePresetName, "sizePreset");
     const { filePath, content } = readPresetFile({ cwd });
     const resolved = resolvePresetConfig({
       parsedConfig: content,
-      modelPresetName: normalizedModelPresetName,
-      sizePresetName: normalizedSizePresetName,
+      modelPresetName,
+      sizePresetName,
     });
 
     return Object.freeze({
@@ -169,6 +201,8 @@ export const createPresetService = ({ cwd }) => {
     const listed = listPresetConfig({ parsedConfig: content });
     return Object.freeze({
       sourceFilePath: filePath,
+      defaultModelPresetName: listed.defaultModelPresetName,
+      defaultSizePresetName: listed.defaultSizePresetName,
       modelPresets: listed.modelPresets,
       sizePresets: listed.sizePresets,
     });

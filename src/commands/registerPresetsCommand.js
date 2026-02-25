@@ -26,6 +26,8 @@ Examples:
       }
 
       console.log(`Preset file: ${result.sourceFilePath}`);
+      console.log(`Default model preset: ${result.defaultModelPresetName ?? "-"}`);
+      console.log(`Default size preset: ${result.defaultSizePresetName ?? "-"}`);
       console.log("");
       console.log("Model presets:");
       for (const item of result.modelPresets) {

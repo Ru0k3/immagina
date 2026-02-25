@@ -55,17 +55,15 @@ immagina completion <bash|zsh|fish>
 Required options:
 
 - `--prompt <text>`
-- `--model-preset <name>`
-- `--size-preset <name>`
 - `generate`: `--output <file-path>`
 - `generate-many`: `--count <number>`
 - `generate-many`: `--out-dir <folder-path>`
 
 Preset requirements:
 
-- `--model-preset` is mandatory.
-- `--size-preset` is mandatory.
-- No default preset fallback in CLI behavior.
+- `--model-preset` is optional when `defaults.modelPreset` is set in `immagina.presets.yaml`.
+- `--size-preset` is optional when `defaults.sizePreset` is set in `immagina.presets.yaml`.
+- Explicit CLI flags override preset-file defaults.
 
 Optional common options:
 
@@ -98,6 +96,8 @@ Preset schema:
 version: 1
 
 defaults:
+  modelPreset: replicate-sdxl-lightning-4step
+  sizePreset: square
   format: png
   timeoutSeconds: 120
 

@@ -3,8 +3,14 @@ export const registerGenerateManyCommand = ({ program, deps }) => {
     .command("generate-many")
     .description("Generate multiple images from prompt, model preset, and size preset")
     .requiredOption("-p, --prompt <text>", "Prompt text")
-    .requiredOption("--model-preset <name>", "Model preset name from immagina.presets.yaml")
-    .requiredOption("--size-preset <name>", "Size preset name from immagina.presets.yaml")
+    .option(
+      "--model-preset <name>",
+      "Model preset name from immagina.presets.yaml (defaults to defaults.modelPreset)",
+    )
+    .option(
+      "--size-preset <name>",
+      "Size preset name from immagina.presets.yaml (defaults to defaults.sizePreset)",
+    )
     .requiredOption("-n, --count <number>", "Number of images to generate")
     .requiredOption("--out-dir <folder-path>", "Base output folder")
     .option("--name <text>", "Optional run name used in auto-generated folder/file names")
@@ -16,6 +22,7 @@ export const registerGenerateManyCommand = ({ program, deps }) => {
       `
 Examples:
   $ immagina generate-many --prompt "Classic novel reading app cover art" --model-preset replicate-sdxl-lightning-4step --size-preset square --count 10 --out-dir ./out/social
+  $ immagina generate-many --prompt "Classic novel reading app cover art" --count 10 --out-dir ./out/social
   $ immagina generate-many --prompt "Instagram quote cards for Austen" --model-preset replicate-flux-schnell --size-preset landscape --count 6 --out-dir ./out/social
   $ immagina generate-many --prompt "Retro collage for launch" --model-preset replicate-flux-dev --size-preset portrait --count 4 --out-dir ./out/launch --name launch-set --dry-run
 `,

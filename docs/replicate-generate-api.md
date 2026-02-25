@@ -13,7 +13,7 @@ Command contract (already decided):
 - `immagina generate --prompt <text> --model-preset <name> --size-preset <name> --output <file-path>`
 - Single image output only.
 - Provider/model are resolved from model preset config.
-- `--model-preset` and `--size-preset` are both required (no implicit fallback preset).
+- `--model-preset` and `--size-preset` can be omitted when `defaults.modelPreset` and `defaults.sizePreset` exist in `immagina.presets.yaml`.
 
 ## 1. Authentication
 
@@ -147,7 +147,7 @@ Preset ownership:
 
 ## 5. Suggested request flow for `immagina generate`
 
-1. Resolve required model preset + size preset and validate `provider=replicate` in phase 1.
+1. Resolve model preset + size preset (CLI flags or defaults) and validate `provider=replicate` in phase 1.
 2. Build provider payload from resolved preset config + prompt.
 3. `POST` create prediction with `Prefer: wait=60`.
 4. If status is in-progress, poll `GET /predictions/{id}` until terminal (or timeout).
