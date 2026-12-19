@@ -4,6 +4,7 @@ import { load as loadYaml } from "js-yaml";
 
 const PRESET_FILE_NAME = "immagina.presets.yaml";
 const IMAGE_SIZE_PATTERN = /^\d+x\d+$/i;
+const FORMAT_PATTERN = /^[a-z0-9]+$/;
 
 const asObject = (value) =>
   value && typeof value === "object" && !Array.isArray(value) ? value : {};
@@ -21,6 +22,14 @@ const requireImageSize = (value) => {
     throw new Error(`Invalid imageSize "${imageSize}". Expected format WIDTHxHEIGHT (e.g. 1024x1024).`);
   }
   return imageSize.toLowerCase();
+};
+
+const requireFormat = (value) => {
+  const format = requireString(value, "format").trim().toLowerCase();
+  if (!FORMAT_PATTERN.test(format)) {
+    throw new Error(`Invalid format "${value}". Expected a plain extension like "png".`);
+  }
+  return format;
 };
 
 const requirePositiveNumber = (value, fieldName) => {
@@ -110,10 +119,9 @@ const resolvePresetConfig = ({
     provider: requireString(modelPreset.provider ?? defaults.provider, "provider"),
     model: requireString(modelPreset.model ?? defaults.model, "model"),
     imageSize: requireImageSize(sizePreset.imageSize ?? defaults.imageSize),
-    format: requireString(
+    format: requireFormat(
       modelPreset.format ?? sizePreset.format ?? defaults.format,
-      "format",
-    ).toLowerCase(),
+    ),
     timeoutSeconds: requirePositiveNumber(
       modelPreset.timeoutSeconds ?? sizePreset.timeoutSeconds ?? defaults.timeoutSeconds ?? 120,
       "timeoutSeconds",

@@ -91,7 +91,11 @@ const ensureFormat = (value) => {
   if (typeof value !== "string" || value.trim() === "") {
     throw new Error("format is required");
   }
-  return value.trim().toLowerCase();
+  const format = value.trim().toLowerCase();
+  if (!/^[a-z0-9]+$/.test(format)) {
+    throw new Error(`Invalid format "${value}". Expected a plain extension like "png".`);
+  }
+  return format;
 };
 
 const createOutputFileName = ({ baseName, format, sequence }) =>

@@ -1,9 +1,12 @@
+import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, rename, writeFile } from "node:fs/promises";
+import { mkdir, open, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const DB_FILE_NAME = "immagina.runs.json";
 const DB_VERSION = 1;
+const LOCK_WAIT_MS = 5000;
+const LOCK_POLL_MS = 50;
 
 const asObject = (value) =>
   value && typeof value === "object" && !Array.isArray(value) ? value : {};
@@ -69,8 +72,28 @@ const readDatabase = ({ filePath }) => {
   };
 };
 
+// Same lock pattern as createImageProvenanceService: exclusive-create a
+// lock file next to the store, poll until it frees or the wait runs out.
+const acquireLock = async ({ lockPath }) => {
+  const startedAt = Date.now();
+
+  while (Date.now() - startedAt < LOCK_WAIT_MS) {
+    try {
+      return await open(lockPath, "wx");
+    } catch (error) {
+      const code = error && typeof error === "object" ? error.code : null;
+      if (code !== "EEXIST") {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, LOCK_POLL_MS));
+    }
+  }
+
+  throw new Error(`Timed out waiting for run store lock: ${lockPath}`);
+};
+
 const writeJsonAtomically = async ({ filePath, payload }) => {
-  const tempPath = `${filePath}.tmp-${process.pid}-${Date.now()}`;
+  const tempPath = `${filePath}.tmp-${process.pid}-${randomUUID()}`;
   await writeFile(tempPath, payload, "utf8");
   await rename(tempPath, filePath);
 };
@@ -109,18 +132,25 @@ export const createRunStoreService = ({ cwd, homeDir }) => {
 
   const appendRun = async ({ record, dbFilePath }) => {
     const filePath = toDbFilePath({ dbFilePath });
+    const lockPath = `${filePath}.lock`;
     const normalizedRecord = normalizeRecord({ record });
-    const current = readDatabase({ filePath });
-    const next = {
-      version: DB_VERSION,
-      runs: [...current.runs, normalizedRecord],
-    };
 
     await mkdir(path.dirname(filePath), { recursive: true });
-    await writeJsonAtomically({
-      filePath,
-      payload: `${JSON.stringify(next, null, 2)}\n`,
-    });
+    const lockHandle = await acquireLock({ lockPath });
+    try {
+      const current = readDatabase({ filePath });
+      const next = {
+        version: DB_VERSION,
+        runs: [...current.runs, normalizedRecord],
+      };
+      await writeJsonAtomically({
+        filePath,
+        payload: `${JSON.stringify(next, null, 2)}\n`,
+      });
+    } finally {
+      await lockHandle.close();
+      await unlink(lockPath).catch(() => {});
+    }
     return normalizedRecord;
   };
 
